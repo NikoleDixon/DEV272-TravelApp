@@ -100,22 +100,18 @@ export default function NewPlanPage() {
           onChangeText={setTitle}
           error={fieldErrors.title}
         />
-        <FormField
-          label="Start date *"
-          placeholder="YYYY-MM-DD"
+        <DatePicker
+          label="Start Date *"
           value={startDate}
-          onChangeText={setStartDate}
+          onChange={setStartDate}
           error={fieldErrors.startDate}
         />
-        <DatePicker value={startDate} onChange={setStartDate} />
-        <FormField
-          label="End date *"
-          placeholder="YYYY-MM-DD"
+        <DatePicker
+          label="End Date *"
           value={endDate}
-          onChangeText={setEndDate}
+          onChange={setEndDate}
           error={fieldErrors.endDate}
         />
-        <DatePicker value={endDate} onChange={setEndDate} />
         <View style={{ marginBottom: spacing.lg }}>
           <Text
             style={{
