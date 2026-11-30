@@ -66,7 +66,32 @@ export default function DatePicker({ label, value, onChange, error }: Props) {
           }}
         />
       )}
-      {error && <Text>{error}</Text>}
+      {error && (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: spacing.sm,
+            marginTop: spacing.sm,
+          }}
+          accessibilityLiveRegion="polite"
+        >
+          <Ionicons
+            name="alert-circle-outline"
+            size={18}
+            color={theme.errorTextColor}
+          />
+          <Text
+            style={{
+              flex: 1,
+              color: theme.errorTextColor,
+              fontSize: fontSize.caption,
+            }}
+          >
+            {error}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }

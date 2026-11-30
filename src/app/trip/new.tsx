@@ -11,6 +11,9 @@ import { router, Stack } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useDestinations } from "@/hooks/useDestinations";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
+import ErrorMessage from "@/components/ErrorMessage";
 
 type FieldErrors = {
   title?: string;
@@ -32,7 +35,36 @@ export default function NewPlanPage() {
     [],
   );
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [isSaving, setIsSaving] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const {
+    data: destinations = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useDestinations();
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [selectedDestination, setSelectedDestination] = useState("");
+  const destinationName = destinations.find(
+    (destination) => destination.id === selectedDestination,
+  )?.name;
+  const availableDestinations = destinations.filter(
+    (destination) => !selectedDestinations.includes(destination.id),
+  );
+  const handleAddDestination = () => {
+    if (selectedDestination === "") return;
 
+    if (selectedDestinations.includes(selectedDestination)) return;
+
+    setSelectedDestinations([...selectedDestinations, selectedDestination]);
+
+    setSelectedDestination("");
+  };
+  const handleRemoveDestination = (id: string) => {
+    setSelectedDestinations(
+      selectedDestinations.filter((destinationId) => destinationId !== id),
+    );
+  };
   const validate = (): FieldErrors => {
     const errors: FieldErrors = {};
 
@@ -93,6 +125,12 @@ export default function NewPlanPage() {
             message="Check the fields marked below."
           />
         )}
+        {serverError !== "" && (
+          <FormErrorSummary
+            title="Unable to create trip"
+            message={serverError}
+          />
+        )}
         <FormField
           label="Trip name: *"
           placeholder="Example: Summer Trip"
@@ -135,17 +173,61 @@ export default function NewPlanPage() {
           >
             Add the places you are planning to visit.
           </Text>
+          {selectedDestinations.length === 0 ? (
+            <Text
+              style={{
+                color: theme.secondaryText,
+                fontFamily: fontFamily.roovia,
+                fontSize: fontSize.caption,
+                marginTop: spacing.md,
+              }}
+            >
+              No destinations added yet.
+            </Text>
+          ) : (
+            selectedDestinations.map((id, index) => (
+              <View
+                key={id}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  backgroundColor: theme.elementBackground,
+                  borderColor: theme.inputBorder,
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  padding: spacing.md,
+                  marginTop: spacing.sm,
+                }}
+              >
+                <Text
+                  style={{
+                    color: theme.mainText,
+                    fontSize: fontSize.label,
+                    flex: 1,
+                  }}
+                >
+                  {index + 1}.{" "}
+                  {
+                    destinations.find((destination) => destination.id === id)
+                      ?.name
+                  }
+                </Text>
 
-          <Text
-            style={{
-              color: theme.secondaryText,
-              fontFamily: fontFamily.roovia,
-              fontSize: fontSize.caption,
-              marginTop: spacing.md,
-            }}
-          >
-            No destinations added yet.
-          </Text>
+                <Pressable
+                  onPress={() => handleRemoveDestination(id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${
+                    destinations.find((destination) => destination.id === id)
+                      ?.name
+                  }`}
+                  style={{ minHeight: 48, justifyContent: "center" }}
+                >
+                  <Text style={{ color: theme.errorTextColor }}>Remove</Text>
+                </Pressable>
+              </View>
+            ))
+          )}
           <View
             style={{
               flexDirection: "row",
@@ -155,6 +237,10 @@ export default function NewPlanPage() {
             }}
           >
             <Pressable
+              onPress={() => setIsDropdownOpen(!isDropdownOpen)}
+              accessibilityRole="button"
+              accessibilityLabel="Choose a destination"
+              accessibilityState={{ expanded: isDropdownOpen }}
               style={{
                 backgroundColor: theme.elementBackground,
                 borderColor: fieldErrors.destinations?.length
@@ -176,14 +262,60 @@ export default function NewPlanPage() {
                   fontSize: fontSize.label,
                 }}
               >
-                Choose a destination
+                {destinationName || "Choose a destination"}
               </Text>
 
-              <Ionicons name="chevron-down" size={20} color={theme.mainText} />
+              <Ionicons
+                name={isDropdownOpen ? "chevron-up" : "chevron-down"}
+                size={20}
+                color={theme.mainText}
+              />
             </Pressable>
 
-            <Button title="+Add" onPress={() => {}} />
+            <Button title="+Add" onPress={handleAddDestination} />
           </View>
+          {isDropdownOpen && (
+            <View>
+              {isLoading ? (
+                <LoadingSkeleton />
+              ) : isError ? (
+                <ErrorMessage
+                  title="Unable to load destinations"
+                  message="Please try again."
+                  onRetry={() => refetch()}
+                />
+              ) : availableDestinations.length === 0 ? (
+                <Text
+                  style={{
+                    color: theme.secondaryText,
+                    padding: spacing.md,
+                    fontSize: fontSize.caption,
+                  }}
+                >
+                  No destinations available.
+                </Text>
+              ) : (
+                availableDestinations.map((destination) => (
+                  <Pressable
+                    key={destination.id}
+                    onPress={() => {
+                      setSelectedDestination(destination.id);
+                      setIsDropdownOpen(false);
+                    }}
+                    accessibilityRole="button"
+                    style={{
+                      padding: spacing.md,
+                      backgroundColor: theme.elementBackground,
+                    }}
+                  >
+                    <Text style={{ color: theme.mainText }}>
+                      {destination.name}, {destination.country}
+                    </Text>
+                  </Pressable>
+                ))
+              )}
+            </View>
+          )}
           {fieldErrors.destinations && (
             <View
               style={{
@@ -233,7 +365,11 @@ export default function NewPlanPage() {
           {notes.length}/500
         </Text>
         <View style={{ marginTop: spacing.lg }}>
-          <Button title="Create trip" onPress={handleCreateTrip} />
+          <Button
+            title={isSaving ? "Creating trip..." : "Create trip"}
+            onPress={handleCreateTrip}
+            disabled={isSaving}
+          />
         </View>
       </ScrollView>
     </View>
