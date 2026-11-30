@@ -1,0 +1,114 @@
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useColorMode } from "../context/ColorMode";
+import { colors, fontFamily, fontSize, spacing } from "../design/themes";
+
+const formatDate = (date: string) => {
+  return new Date(date + "T00:00:00").toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
+type TripCardProps = {
+  title: string;
+  startDate: string | null;
+  endDate: string | null;
+  destinationNames: string[];
+  onPress: () => void;
+};
+
+export default function TripCard({
+  title,
+  startDate,
+  endDate,
+  destinationNames,
+  onPress,
+}: TripCardProps) {
+  const { colorMode } = useColorMode();
+  const theme = colors[colorMode];
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`View details for ${title}`}
+      style={[
+        styles.container,
+        {
+          backgroundColor: theme.elementBackground,
+          borderColor: theme.cardBorderColor,
+        },
+      ]}
+    >
+      <View
+        style={[styles.image, { backgroundColor: theme.placeholderBackground }]}
+      >
+        <Ionicons name="image-outline" size={32} color={theme.secondaryText} />
+      </View>
+
+      <View style={styles.info}>
+        <Text style={[styles.title, { color: theme.mainText }]}>{title}</Text>
+        <Text
+          style={{
+            color: theme.secondaryText,
+            fontSize: fontSize.caption,
+            marginTop: spacing.xs,
+          }}
+        >
+          {destinationNames.length}{" "}
+          {destinationNames.length === 1 ? "destination" : "destinations"}{" "}
+          {destinationNames.join(", ")}
+        </Text>
+
+        <View style={styles.dates}>
+          <Ionicons
+            name="calendar-outline"
+            size={16}
+            color={theme.secondaryText}
+          />
+          <Text style={{ color: theme.secondaryText }}>
+            {startDate && endDate
+              ? `${formatDate(startDate)} – ${formatDate(endDate)}`
+              : "Dates not set"}
+          </Text>
+        </View>
+      </View>
+
+      <Ionicons name="chevron-forward" size={24} color={theme.secondaryText} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: spacing.md,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  image: {
+    width: 64,
+    height: 64,
+    borderRadius: 8,
+    marginRight: spacing.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  info: {
+    flex: 1,
+  },
+  title: {
+    fontFamily: fontFamily.roovia,
+    fontSize: fontSize.label,
+    fontWeight: "600",
+  },
+  dates: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
+});
