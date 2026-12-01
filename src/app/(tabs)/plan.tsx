@@ -8,7 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import EmptyState from "@/components/EmptyState";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import type { Trip } from "@/types/trip";
+import { useTrips } from "@/hooks/useTrips";
 import TripCard from "@/components/TripCard";
 import { Button } from "@/components/Button";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
@@ -18,32 +18,14 @@ export default function PlanScreen() {
   const { colorMode } = useColorMode();
   const theme = colors[colorMode];
   const insets = useSafeAreaInsets();
-  const { isSignedIn } = useAuth();
-  // Temporary states for testing.
-  const isLoading = false;
-  const isError = false;
-  //Temporary Sample data.
-  const trips: Trip[] = [
-    {
-      id: "1",
-      user_id: "test-user",
-      title: "Winter beach getaway",
-      start_date: "2026-12-12",
-      end_date: "2026-12-14",
-      notes: null,
-      created_at: null,
-    },
-    {
-      id: "2",
-      user_id: "test-user",
-      title: "Spring in Europe",
-      start_date: "2027-04-10",
-      end_date: "2027-04-20",
-      notes: null,
-      created_at: null,
-    },
-  ];
-
+  const { user, isSignedIn } = useAuth();
+  const {
+    data: trips = [],
+    isLoading,
+    isError,
+    refetch,
+    isRefetching,
+  } = useTrips(user?.id);
   return (
     <View
       style={{
@@ -127,7 +109,7 @@ export default function PlanScreen() {
         <ErrorMessage
           title="Unable to load trips"
           message="Something went wrong. Please try again."
-          onRetry={() => console.log("Retry loading trips")}
+          onRetry={() => refetch()}
         />
       )}
       {isSignedIn && !isLoading && !isError && trips.length === 0 && (
@@ -179,15 +161,15 @@ export default function PlanScreen() {
 
           <FlatList
             data={trips}
+            refreshing={isRefetching}
+            onRefresh={() => refetch()}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
               <TripCard
                 title={item.title}
                 startDate={item.start_date}
                 endDate={item.end_date}
-                destinationNames={
-                  item.id === "1" ? ["Tulum"] : ["Lisbon", "Santorini"]
-                }
+                destinationNames={[]}
                 onPress={() =>
                   router.push({
                     pathname: "/trip/[id]",
