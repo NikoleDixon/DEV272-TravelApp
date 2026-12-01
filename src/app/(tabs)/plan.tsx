@@ -1,9 +1,8 @@
 // Plan Tab: for planning a trip
-import { View, Pressable, Text, FlatList } from "react-native";
+import { View, Pressable, Text, FlatList, StyleSheet } from "react-native";
 import { useColorMode } from "@/context/ColorMode";
 import { colors, spacing, fontFamily, fontSize } from "@/design/themes";
 import ScreenHeader from "@/components/ScreenHeader";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 import EmptyState from "@/components/EmptyState";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -17,8 +16,7 @@ import ErrorMessage from "@/components/ErrorMessage";
 export default function PlanScreen() {
   const { colorMode } = useColorMode();
   const theme = colors[colorMode];
-  const insets = useSafeAreaInsets();
-  const { user, isSignedIn } = useAuth();
+  const { user, isSignedIn, loading: authLoading } = useAuth();
   const {
     data: trips = [],
     isLoading,
@@ -26,15 +24,13 @@ export default function PlanScreen() {
     refetch,
     isRefetching,
   } = useTrips(user?.id);
+  if (authLoading) {
+    return (
+      <View style={[styles.container, { backgroundColor: theme.background }]} />
+    );
+  }
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: theme.background,
-        paddingTop: insets.top,
-        paddingHorizontal: spacing.lg,
-      }}
-    >
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <ScreenHeader
         title="Plan Trip"
         subtitle={
@@ -44,26 +40,22 @@ export default function PlanScreen() {
         }
       />
       {!isSignedIn && (
-        <View style={{ flex: 1, justifyContent: "center" }}>
+        <View style={styles.guestContainer}>
           <View>
             <EmptyState
               title="Sign in to plan trips"
               message="Create trips for the places you want to visit. You need an account to save them."
               buttonText="Go to Sign in"
-              onButtonPress={() => router.push("/profile")}
+              onButtonPress={() => router.push("/(tabs)/profile")}
               icon={
                 <View
-                  style={{
-                    width: 100,
-                    height: 100,
-                    borderRadius: 50,
-                    backgroundColor: theme.elementBackground,
-                    borderWidth: 1,
-                    borderColor: theme.inputBorder,
-                    borderStyle: "dashed",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
+                  style={[
+                    styles.emptyStateIcon,
+                    {
+                      backgroundColor: theme.elementBackground,
+                      borderColor: theme.inputBorder,
+                    },
+                  ]}
                 >
                   <Ionicons
                     name="lock-closed-outline"
@@ -78,20 +70,10 @@ export default function PlanScreen() {
             onPress={() => router.navigate("/")}
             accessibilityRole="link"
             accessibilityLabel="Keep exploring"
-            style={{
-              alignItems: "center",
-              minHeight: 48,
-              justifyContent: "center",
-            }}
+            style={styles.exploreLink}
           >
             <Text
-              style={{
-                color: theme.highlightColor,
-                fontSize: fontSize.body,
-                fontFamily: fontFamily.roovia,
-                textDecorationLine: "underline",
-                fontWeight: "600",
-              }}
+              style={[styles.exploreLinkText, { color: theme.highlightColor }]}
             >
               Keep exploring
             </Text>
@@ -99,7 +81,7 @@ export default function PlanScreen() {
         </View>
       )}
       {isSignedIn && isLoading && (
-        <View style={{ gap: spacing.md }}>
+        <View style={styles.skeletons}>
           <LoadingSkeleton />
           <LoadingSkeleton />
           <LoadingSkeleton />
@@ -120,17 +102,13 @@ export default function PlanScreen() {
           onButtonPress={() => router.push("/trip/new")}
           icon={
             <View
-              style={{
-                width: 100,
-                height: 100,
-                borderRadius: 50,
-                backgroundColor: theme.elementBackground,
-                borderWidth: 1,
-                borderColor: theme.inputBorder,
-                borderStyle: "dashed",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
+              style={[
+                styles.emptyStateIcon,
+                {
+                  backgroundColor: theme.elementBackground,
+                  borderColor: theme.inputBorder,
+                },
+              ]}
             >
               <Ionicons
                 name="calendar-outline"
@@ -142,21 +120,14 @@ export default function PlanScreen() {
         />
       )}
       {isSignedIn && !isLoading && !isError && trips.length > 0 && (
-        <View style={{ flex: 1 }}>
+        <View style={styles.tripsContainer}>
           <Button
             title="+ Create trip"
             onPress={() => router.push("/trip/new")}
           />
 
-          <Text
-            style={{
-              color: theme.mainText,
-              fontFamily: fontFamily.title,
-              fontSize: fontSize.sectionTitle,
-              marginVertical: spacing.lg,
-            }}
-          >
-            Upcoming trips
+          <Text style={[styles.tripsTitle, { color: theme.mainText }]}>
+            Your trips
           </Text>
 
           <FlatList
@@ -178,12 +149,54 @@ export default function PlanScreen() {
                 }
               />
             )}
-            ItemSeparatorComponent={() => (
-              <View style={{ height: spacing.md }} />
-            )}
+            ItemSeparatorComponent={() => <View style={styles.cardSeparator} />}
           />
         </View>
       )}
     </View>
   );
 }
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    padding: spacing.xl,
+  },
+  guestContainer: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  emptyStateIcon: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  exploreLink: {
+    alignItems: "center",
+    minHeight: 48,
+    justifyContent: "center",
+  },
+  exploreLinkText: {
+    fontSize: fontSize.body,
+    fontFamily: fontFamily.roovia,
+    textDecorationLine: "underline",
+    fontWeight: "600",
+  },
+  skeletons: {
+    gap: spacing.md,
+  },
+  tripsContainer: {
+    flex: 1,
+  },
+  tripsTitle: {
+    fontFamily: fontFamily.title,
+    fontSize: fontSize.sectionTitle,
+    marginVertical: spacing.lg,
+  },
+  cardSeparator: {
+    height: spacing.md,
+  },
+});

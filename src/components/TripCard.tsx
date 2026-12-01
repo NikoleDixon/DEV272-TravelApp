@@ -50,13 +50,7 @@ export default function TripCard({
 
       <View style={styles.info}>
         <Text style={[styles.title, { color: theme.mainText }]}>{title}</Text>
-        <Text
-          style={{
-            color: theme.secondaryText,
-            fontSize: fontSize.caption,
-            marginTop: spacing.xs,
-          }}
-        >
+        <Text style={[styles.destinations, { color: theme.secondaryText }]}>
           {destinationNames.length}{" "}
           {destinationNames.length === 1 ? "destination" : "destinations"}{" "}
           {destinationNames.join(", ")}
@@ -68,7 +62,7 @@ export default function TripCard({
             size={16}
             color={theme.secondaryText}
           />
-          <Text style={{ color: theme.secondaryText }}>
+          <Text style={[styles.dateText, { color: theme.secondaryText }]}>
             {startDate && endDate
               ? `${formatDate(startDate)} – ${formatDate(endDate)}`
               : "Dates not set"}
@@ -110,5 +104,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.xs,
     marginTop: spacing.xs,
+  },
+  destinations: {
+    fontFamily: fontFamily.roovia,
+    fontSize: fontSize.caption,
+    marginTop: spacing.xs,
+  },
+  dateText: {
+    fontFamily: fontFamily.roovia,
+    flexShrink: 1,
   },
 });
