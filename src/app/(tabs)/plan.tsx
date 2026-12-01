@@ -12,7 +12,56 @@ import TripCard from "@/components/TripCard";
 import { Button } from "@/components/Button";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import ErrorMessage from "@/components/ErrorMessage";
+import { useTripDestinations } from "@/hooks/useTripDestinations";
+import { useDestinations } from "@/hooks/useDestinations";
+import type { Trip } from "@/types/trip";
 
+function TripCardItem({ trip }: { trip: Trip }) {
+  const {
+    data: tripDestinations = [],
+    isLoading: tripsLoading,
+    isError: tripsError,
+  } = useTripDestinations(trip.id);
+  const {
+    data: destinations = [],
+    isLoading: destinationsLoading,
+    isError: destinationsError,
+  } = useDestinations();
+  if (tripsLoading || destinationsLoading) {
+    return <LoadingSkeleton />;
+  }
+
+  if (tripsError || destinationsError) {
+    return (
+      <ErrorMessage
+        title="Unable to load destinations"
+        message="Something went wrong."
+      />
+    );
+  }
+
+  const destinationNames = tripDestinations.map((item) => {
+    const destination = destinations.find(
+      (destination) => destination.id === item.destination_id,
+    );
+    return destination?.name ?? "Unknown destination";
+  });
+
+  return (
+    <TripCard
+      title={trip.title}
+      startDate={trip.start_date}
+      endDate={trip.end_date}
+      destinationNames={destinationNames}
+      onPress={() =>
+        router.push({
+          pathname: "/trip/[id]",
+          params: { id: trip.id },
+        })
+      }
+    />
+  );
+}
 export default function PlanScreen() {
   const { colorMode } = useColorMode();
   const theme = colors[colorMode];
@@ -24,6 +73,9 @@ export default function PlanScreen() {
     refetch,
     isRefetching,
   } = useTrips(user?.id);
+  const sortedTrips = [...trips].sort((a, b) =>
+    (a.start_date ?? "9999-12-31").localeCompare(b.start_date ?? "9999-12-31"),
+  );
   if (authLoading) {
     return (
       <View style={[styles.container, { backgroundColor: theme.background }]} />
@@ -131,24 +183,11 @@ export default function PlanScreen() {
           </Text>
 
           <FlatList
-            data={trips}
+            data={sortedTrips}
             refreshing={isRefetching}
             onRefresh={() => refetch()}
             keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <TripCard
-                title={item.title}
-                startDate={item.start_date}
-                endDate={item.end_date}
-                destinationNames={[]}
-                onPress={() =>
-                  router.push({
-                    pathname: "/trip/[id]",
-                    params: { id: item.id },
-                  })
-                }
-              />
-            )}
+            renderItem={({ item }) => <TripCardItem trip={item} />}
             ItemSeparatorComponent={() => <View style={styles.cardSeparator} />}
           />
         </View>
