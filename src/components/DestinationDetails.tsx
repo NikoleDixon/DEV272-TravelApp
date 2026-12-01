@@ -1,11 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Image, ScrollView, Text, View, Alert } from "react-native";
+import { useRouter } from "expo-router";
+import { Alert, Image, ScrollView, Text, View } from "react-native";
 import { useColorMode } from "../context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "../design/themes";
+import { useBucketList } from "../hooks/useBucketList";
+import { usePullToRefresh } from "../hooks/usePullToRefresh";
 import type { Destination } from "../types/destination";
 import { Button } from "./Button";
-import { useRouter } from "expo-router";
-import { useBucketList } from "../hooks/useBucketList";
 
 type Props = {
   destination: Destination;
@@ -17,6 +18,12 @@ export default function DestinationDetails({ destination }: Props) {
   const router = useRouter();
   const { savedIds, toggleSave } = useBucketList();
   const isSaved = savedIds.includes(destination.id);
+
+  // Pull to refresh: reloads this destination and the saved list.
+  const { refreshProps } = usePullToRefresh({
+    queryKeys: [["destination", destination.id], ["bucket-items"]],
+  });
+
   const handleToggleSave = async () => {
     const result = await toggleSave(destination.id);
 
@@ -31,8 +38,9 @@ export default function DestinationDetails({ destination }: Props) {
   };
   return (
     <ScrollView
+      {...refreshProps}
       style={{ flex: 1 }}
-      contentContainerStyle={{ padding: spacing.lg }}
+      contentContainerStyle={{ padding: spacing.lg, flexGrow: 1 }}
     >
       <Image
         source={{ uri: destination.image_url }}

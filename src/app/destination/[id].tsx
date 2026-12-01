@@ -3,19 +3,28 @@ import EmptyState from "@/components/EmptyState";
 import ErrorMessage from "@/components/ErrorMessage";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import { useColorMode } from "@/context/ColorMode";
-import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
+import { colors } from "@/design/themes";
 import { useDestination } from "@/hooks/useDestination";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Button, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function DestinationPage() {
-  const { colorMode } = useColorMode();
+  const { colorMode, setColorMode } = useColorMode();
   const theme = colors[colorMode];
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: destination, isPending, isError, refetch } = useDestination(id);
+
+  // Used for the error / not-found screens.
+  // (DestinationDetails has its own pull to refresh for the loaded screen.)
+  // Must stay above the early returns below.
+  const { refreshProps } = usePullToRefresh({
+    queryKeys: [["destination", id]],
+  });
+
   if (isPending) {
     return (
       <View style={[styles.container, { backgroundColor: theme.background }]}>
@@ -25,25 +34,33 @@ export default function DestinationPage() {
   }
   if (isError) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <ScrollView
+        {...refreshProps}
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={styles.scrollContent}
+      >
         <ErrorMessage
           title="Unexpected Detour!"
           message="This wasn't on the itinerary. Let's get back on track!"
           onRetry={() => refetch()}
         />
-      </View>
+      </ScrollView>
     );
   }
   if (!destination) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <ScrollView
+        {...refreshProps}
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={styles.scrollContent}
+      >
         <EmptyState
           title="Destination Not Found"
           message="Looks like this destination isn't on our map yet!"
           buttonText="Go Back"
           onButtonPress={() => router.back()}
         />
-      </View>
+      </ScrollView>
     );
   }
 
@@ -51,10 +68,7 @@ export default function DestinationPage() {
     <View
       style={[
         styles.container,
-        {
-          backgroundColor: theme.background,
-          paddingTop: insets.top + spacing.md,
-        },
+        { backgroundColor: theme.background, paddingTop: insets.top },
       ]}
     >
       <Stack.Screen options={{ headerShown: false }} />
@@ -68,20 +82,14 @@ export default function DestinationPage() {
         >
           <Ionicons name="chevron-back" size={26} color={theme.mainText} />
         </Pressable>
-        <Text
-          style={{
-            color: theme.mainText,
-            fontSize: fontSize.sectionTitle,
-            fontFamily: fontFamily.roovia,
-            fontWeight: "600",
-          }}
-        >
-          Destination Details
-        </Text>
-
-        <View style={{ width: 34 }} />
       </View>
       <DestinationDetails destination={destination} />
+      <Button
+        title="Change Color Mode"
+        onPress={() =>
+          setColorMode(colorMode === "lightMode" ? "darkMode" : "lightMode")
+        }
+      />
     </View>
   );
 }
@@ -90,16 +98,19 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  scrollContent: {
+    flexGrow: 1,
+  },
 
   topBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 10,
-    paddingVertical: spacing.sm,
+    paddingVertical: 8,
   },
   backButton: {
-    padding: spacing.xs,
+    padding: 4,
     justifyContent: "center",
     alignItems: "center",
   },
