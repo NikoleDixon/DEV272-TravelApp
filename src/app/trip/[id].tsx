@@ -1,5 +1,4 @@
 // Plan Page: This is the page that will provide the details of a plan the user already has.
-
 import { useColorMode } from "@/context/ColorMode";
 import { colors } from "@/design/themes";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -20,13 +19,24 @@ export default function PlanPage() {
       ]}
     >
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={styles.topBar}>
+      <View
+        style={[
+          styles.topBar,
+          { backgroundColor: theme.placeholderBackground },
+        ]}
+      >
         <Pressable
           onPress={() => router.back()}
           hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          style={styles.backButton}
+          style={[
+            styles.backButton,
+            {
+              backgroundColor: theme.elementBackground,
+              borderColor: theme.mainText,
+            },
+          ]}
         >
           <Ionicons name="chevron-back" size={26} color={theme.mainText} />
         </Pressable>
@@ -47,14 +57,16 @@ const styles = StyleSheet.create({
   },
 
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    height: 220,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    alignItems: "flex-start",
   },
   backButton: {
-    padding: 4,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
   },
