@@ -8,7 +8,7 @@ import { useColorMode } from "@/context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDestinations } from "@/hooks/useDestinations";
@@ -18,6 +18,8 @@ import { useTripDestinations } from "@/hooks/useTripDestinations";
 import { useAuth } from "@/context/AuthContext";
 import { useUpdateTrip } from "@/hooks/useUpdateTrip";
 import { useRemoveDestinationFromTrip } from "@/hooks/useRemoveDestinationFromTrip";
+import { useTrip } from "@/hooks/useTrip";
+import { useAddDestinationToTrip } from "@/hooks/useAddDestinationToTrip";
 
 type FieldErrors = {
   title?: string;
@@ -28,10 +30,20 @@ type FieldErrors = {
 };
 
 export default function EditTripPage() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, message } = useLocalSearchParams<{
+    id: string;
+    message?: string;
+  }>();
   const { user } = useAuth();
   const updateTrip = useUpdateTrip();
   const removeDestination = useRemoveDestinationFromTrip();
+  const addDestination = useAddDestinationToTrip();
+  const {
+    data: trip,
+    isLoading: isLoadingTrip,
+    isError: isTripError,
+    refetch: refetchTrip,
+  } = useTrip(id);
   const {
     data: tripDestinations,
     isLoading: isLoadingTripDestinations,
@@ -49,6 +61,7 @@ export default function EditTripPage() {
     [],
   );
   const [destinationsLoaded, setDestinationsLoaded] = useState(false);
+  const [tripLoaded, setTripLoaded] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const [serverError, setServerError] = useState("");
@@ -66,14 +79,20 @@ export default function EditTripPage() {
   const availableDestinations = destinations.filter(
     (destination) => !selectedDestinations.includes(destination.id),
   );
-  useEffect(() => {
-    if (tripDestinations && !destinationsLoaded) {
-      setSelectedDestinations(
-        tripDestinations.map((destination) => destination.destination_id),
-      );
-      setDestinationsLoaded(true);
-    }
-  }, [tripDestinations, destinationsLoaded]);
+  if (tripDestinations && !destinationsLoaded) {
+    setSelectedDestinations(
+      tripDestinations.map((destination) => destination.destination_id),
+    );
+    setDestinationsLoaded(true);
+  }
+
+  if (trip && !tripLoaded) {
+    setTitle(trip.title);
+    setStartDate(trip.start_date ?? "");
+    setEndDate(trip.end_date ?? "");
+    setNotes(trip.notes ?? "");
+    setTripLoaded(true);
+  }
 
   const handleAddDestination = () => {
     if (selectedDestination === "") return;
@@ -112,8 +131,15 @@ export default function EditTripPage() {
     return errors;
   };
   const handleEditTrip = async () => {
-    if (isSaving) return;
-
+    if (
+      isSaving ||
+      !tripLoaded ||
+      !destinationsLoaded ||
+      !trip ||
+      isTripError
+    ) {
+      return;
+    }
     const errors = validate();
     setFieldErrors(errors);
     setServerError("");
@@ -124,6 +150,12 @@ export default function EditTripPage() {
     const destinationsToRemove = tripDestinations.filter(
       (destination) =>
         !selectedDestinations.includes(destination.destination_id),
+    );
+    const destinationsToAdd = selectedDestinations.filter(
+      (destinationId) =>
+        !tripDestinations.some(
+          (destination) => destination.destination_id === destinationId,
+        ),
     );
     setIsSaving(true);
     try {
@@ -136,14 +168,25 @@ export default function EditTripPage() {
           notes: notes.trim(),
         },
       });
+      for (const destinationId of destinationsToAdd) {
+        await addDestination.mutateAsync({
+          tripId: id,
+          destinationId: destinationId,
+        });
+      }
       for (const destination of destinationsToRemove) {
         await removeDestination.mutateAsync({
           id: destination.id,
           tripId: id,
         });
       }
+      router.replace({
+        pathname: "/trip/[id]",
+        params: { id: id },
+      });
     } catch {
-      setServerError("Unable to update trip. Please try again.");
+      await refetchTripDestinations();
+      setServerError("Some changes may have been saved. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -170,6 +213,23 @@ export default function EditTripPage() {
       </View>
       <ScrollView contentContainerStyle={styles.formContainer}>
         <ScreenHeader title="Edit Trip" subtitle="Required fields *" />
+        {message && (
+          <FormErrorSummary title="Trip partially saved" message={message} />
+        )}
+        {isLoadingTrip && <LoadingSkeleton />}
+        {isTripError && (
+          <ErrorMessage
+            title="Unable to load trip"
+            message="Please try again."
+            onRetry={() => refetchTrip()}
+          />
+        )}
+        {!isLoadingTrip && !isTripError && trip === null && (
+          <ErrorMessage
+            title="Trip not found"
+            message="This trip is no longer available."
+          />
+        )}
         {isLoadingTripDestinations && <LoadingSkeleton />}
         {isTripDestinationsError && (
           <ErrorMessage
@@ -178,262 +238,284 @@ export default function EditTripPage() {
             onRetry={() => refetchTripDestinations()}
           />
         )}
-        {problemCount > 0 && (
-          <FormErrorSummary
-            title={
-              problemCount === 1
-                ? "There is 1 problem"
-                : `There are ${problemCount} problems`
-            }
-            message="Check the fields marked below."
-          />
-        )}
-        {serverError !== "" && (
-          <FormErrorSummary
-            title="Unable to save changes"
-            message={serverError}
-          />
-        )}
-        <FormField
-          label="Trip name: *"
-          placeholder="Example: Summer Trip"
-          value={title}
-          onChangeText={setTitle}
-          error={fieldErrors.title}
-        />
-        <DatePicker
-          label="Start Date *"
-          value={startDate}
-          onChange={setStartDate}
-          error={fieldErrors.startDate}
-        />
-        <DatePicker
-          label="End Date *"
-          value={endDate}
-          onChange={setEndDate}
-          error={fieldErrors.endDate}
-        />
-        <View style={{ marginBottom: spacing.lg }}>
-          <Text
-            style={{
-              color: theme.mainText,
-              fontSize: fontSize.label,
-              fontWeight: "600",
-              fontFamily: fontFamily.roovia,
-              marginBottom: spacing.xs,
-            }}
-          >
-            Destinations *
-          </Text>
-
-          <Text
-            style={{
-              color: theme.secondaryText,
-              fontSize: fontSize.caption,
-              marginTop: spacing.xs,
-              fontFamily: fontFamily.roovia,
-            }}
-          >
-            Add the places you are planning to visit.
-          </Text>
-          {selectedDestinations.length === 0 ? (
-            <Text
-              style={{
-                color: theme.secondaryText,
-                fontFamily: fontFamily.roovia,
-                fontSize: fontSize.caption,
-                marginTop: spacing.md,
-              }}
-            >
-              No destinations added yet.
-            </Text>
-          ) : (
-            selectedDestinations.map((id, index) => (
-              <View
-                key={id}
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  backgroundColor: theme.elementBackground,
-                  borderColor: theme.inputBorder,
-                  borderWidth: 1,
-                  borderRadius: 12,
-                  padding: spacing.md,
-                  marginTop: spacing.sm,
-                }}
-              >
+        {tripLoaded &&
+          destinationsLoaded &&
+          !isTripError &&
+          !isTripDestinationsError &&
+          trip && (
+            <>
+              {problemCount > 0 && (
+                <FormErrorSummary
+                  title={
+                    problemCount === 1
+                      ? "There is 1 problem"
+                      : `There are ${problemCount} problems`
+                  }
+                  message="Check the fields marked below."
+                />
+              )}
+              {serverError !== "" && (
+                <FormErrorSummary
+                  title="Unable to save changes"
+                  message={serverError}
+                />
+              )}
+              <FormField
+                label="Trip name: *"
+                placeholder="Example: Summer Trip"
+                value={title}
+                onChangeText={setTitle}
+                error={fieldErrors.title}
+              />
+              <DatePicker
+                label="Start Date *"
+                value={startDate}
+                onChange={setStartDate}
+                error={fieldErrors.startDate}
+              />
+              <DatePicker
+                label="End Date *"
+                value={endDate}
+                onChange={setEndDate}
+                error={fieldErrors.endDate}
+              />
+              <View style={{ marginBottom: spacing.lg }}>
                 <Text
                   style={{
                     color: theme.mainText,
                     fontSize: fontSize.label,
-                    flex: 1,
+                    fontWeight: "600",
+                    fontFamily: fontFamily.roovia,
+                    marginBottom: spacing.xs,
                   }}
                 >
-                  {index + 1}.{" "}
-                  {
-                    destinations.find((destination) => destination.id === id)
-                      ?.name
-                  }
+                  Destinations *
                 </Text>
 
-                <Pressable
-                  onPress={() => handleRemoveDestination(id)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove ${
-                    destinations.find((destination) => destination.id === id)
-                      ?.name
-                  }`}
-                  style={{ minHeight: 48, justifyContent: "center" }}
+                <Text
+                  style={{
+                    color: theme.secondaryText,
+                    fontSize: fontSize.caption,
+                    marginTop: spacing.xs,
+                    fontFamily: fontFamily.roovia,
+                  }}
                 >
-                  <Text style={{ color: theme.errorTextColor }}>Remove</Text>
-                </Pressable>
+                  Add the places you are planning to visit.
+                </Text>
+                {selectedDestinations.length === 0 ? (
+                  <Text
+                    style={{
+                      color: theme.secondaryText,
+                      fontFamily: fontFamily.roovia,
+                      fontSize: fontSize.caption,
+                      marginTop: spacing.md,
+                    }}
+                  >
+                    No destinations added yet.
+                  </Text>
+                ) : (
+                  selectedDestinations.map((id, index) => (
+                    <View
+                      key={id}
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        backgroundColor: theme.elementBackground,
+                        borderColor: theme.inputBorder,
+                        borderWidth: 1,
+                        borderRadius: 12,
+                        padding: spacing.md,
+                        marginTop: spacing.sm,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          color: theme.mainText,
+                          fontSize: fontSize.label,
+                          flex: 1,
+                        }}
+                      >
+                        {index + 1}.{" "}
+                        {
+                          destinations.find(
+                            (destination) => destination.id === id,
+                          )?.name
+                        }
+                      </Text>
+
+                      <Pressable
+                        onPress={() => handleRemoveDestination(id)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${
+                          destinations.find(
+                            (destination) => destination.id === id,
+                          )?.name
+                        }`}
+                        style={{ minHeight: 48, justifyContent: "center" }}
+                      >
+                        <Text style={{ color: theme.errorTextColor }}>
+                          Remove
+                        </Text>
+                      </Pressable>
+                    </View>
+                  ))
+                )}
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: spacing.sm,
+                    marginTop: spacing.md,
+                  }}
+                >
+                  <Pressable
+                    onPress={() => setIsDropdownOpen(!isDropdownOpen)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Choose a destination"
+                    accessibilityState={{ expanded: isDropdownOpen }}
+                    style={{
+                      backgroundColor: theme.elementBackground,
+                      borderColor: fieldErrors.destinations?.length
+                        ? theme.errorTextColor
+                        : theme.inputBorder,
+                      borderWidth: fieldErrors.destinations ? 2 : 1,
+                      borderRadius: 12,
+                      padding: spacing.md,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      flex: 1,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: theme.secondaryText,
+                        fontFamily: fontFamily.roovia,
+                        fontSize: fontSize.label,
+                      }}
+                    >
+                      {destinationName || "Choose a destination"}
+                    </Text>
+
+                    <Ionicons
+                      name={isDropdownOpen ? "chevron-up" : "chevron-down"}
+                      size={20}
+                      color={theme.mainText}
+                    />
+                  </Pressable>
+
+                  <Button title="+Add" onPress={handleAddDestination} />
+                </View>
+                {isDropdownOpen && (
+                  <View>
+                    {isLoading ? (
+                      <LoadingSkeleton />
+                    ) : isError ? (
+                      <ErrorMessage
+                        title="Unable to load destinations"
+                        message="Please try again."
+                        onRetry={() => refetch()}
+                      />
+                    ) : availableDestinations.length === 0 ? (
+                      <Text
+                        style={{
+                          color: theme.secondaryText,
+                          padding: spacing.md,
+                          fontSize: fontSize.caption,
+                        }}
+                      >
+                        No destinations available.
+                      </Text>
+                    ) : (
+                      availableDestinations.map((destination) => (
+                        <Pressable
+                          key={destination.id}
+                          onPress={() => {
+                            setSelectedDestination(destination.id);
+                            setIsDropdownOpen(false);
+                          }}
+                          accessibilityRole="button"
+                          style={{
+                            padding: spacing.md,
+                            backgroundColor: theme.elementBackground,
+                          }}
+                        >
+                          <Text style={{ color: theme.mainText }}>
+                            {destination.name}, {destination.country}
+                          </Text>
+                        </Pressable>
+                      ))
+                    )}
+                  </View>
+                )}
+                {fieldErrors.destinations && (
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: spacing.sm,
+                      marginTop: spacing.sm,
+                    }}
+                    accessibilityLiveRegion="polite"
+                  >
+                    <Ionicons
+                      name="alert-circle-outline"
+                      size={18}
+                      color={theme.errorTextColor}
+                    />
+                    <Text
+                      style={{
+                        flex: 1,
+                        color: theme.errorTextColor,
+                        fontSize: fontSize.caption,
+                      }}
+                    >
+                      {fieldErrors.destinations}
+                    </Text>
+                  </View>
+                )}
               </View>
-            ))
-          )}
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: spacing.sm,
-              marginTop: spacing.md,
-            }}
-          >
-            <Pressable
-              onPress={() => setIsDropdownOpen(!isDropdownOpen)}
-              accessibilityRole="button"
-              accessibilityLabel="Choose a destination"
-              accessibilityState={{ expanded: isDropdownOpen }}
-              style={{
-                backgroundColor: theme.elementBackground,
-                borderColor: fieldErrors.destinations?.length
-                  ? theme.errorTextColor
-                  : theme.inputBorder,
-                borderWidth: fieldErrors.destinations ? 2 : 1,
-                borderRadius: 12,
-                padding: spacing.md,
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flex: 1,
-              }}
-            >
+              <FormField
+                label="Notes: "
+                placeholder=""
+                multiline
+                numberOfLines={4}
+                textAlignVertical="top"
+                value={notes}
+                onChangeText={setNotes}
+                maxLength={500}
+                error={fieldErrors.notes}
+              />
               <Text
                 style={{
                   color: theme.secondaryText,
                   fontFamily: fontFamily.roovia,
-                  fontSize: fontSize.label,
-                }}
-              >
-                {destinationName || "Choose a destination"}
-              </Text>
-
-              <Ionicons
-                name={isDropdownOpen ? "chevron-up" : "chevron-down"}
-                size={20}
-                color={theme.mainText}
-              />
-            </Pressable>
-
-            <Button title="+Add" onPress={handleAddDestination} />
-          </View>
-          {isDropdownOpen && (
-            <View>
-              {isLoading ? (
-                <LoadingSkeleton />
-              ) : isError ? (
-                <ErrorMessage
-                  title="Unable to load destinations"
-                  message="Please try again."
-                  onRetry={() => refetch()}
-                />
-              ) : availableDestinations.length === 0 ? (
-                <Text
-                  style={{
-                    color: theme.secondaryText,
-                    padding: spacing.md,
-                    fontSize: fontSize.caption,
-                  }}
-                >
-                  No destinations available.
-                </Text>
-              ) : (
-                availableDestinations.map((destination) => (
-                  <Pressable
-                    key={destination.id}
-                    onPress={() => {
-                      setSelectedDestination(destination.id);
-                      setIsDropdownOpen(false);
-                    }}
-                    accessibilityRole="button"
-                    style={{
-                      padding: spacing.md,
-                      backgroundColor: theme.elementBackground,
-                    }}
-                  >
-                    <Text style={{ color: theme.mainText }}>
-                      {destination.name}, {destination.country}
-                    </Text>
-                  </Pressable>
-                ))
-              )}
-            </View>
-          )}
-          {fieldErrors.destinations && (
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: spacing.sm,
-                marginTop: spacing.sm,
-              }}
-              accessibilityLiveRegion="polite"
-            >
-              <Ionicons
-                name="alert-circle-outline"
-                size={18}
-                color={theme.errorTextColor}
-              />
-              <Text
-                style={{
-                  flex: 1,
-                  color: theme.errorTextColor,
                   fontSize: fontSize.caption,
+                  textAlign: "right",
                 }}
               >
-                {fieldErrors.destinations}
+                {notes.length}/500
               </Text>
-            </View>
+              <View style={{ marginTop: spacing.lg }}>
+                <Button
+                  title={isSaving ? "Saving changes..." : "Save changes"}
+                  onPress={handleEditTrip}
+                  disabled={
+                    isSaving ||
+                    isLoadingTrip ||
+                    isTripError ||
+                    isLoadingTripDestinations ||
+                    isTripDestinationsError ||
+                    !tripLoaded ||
+                    !destinationsLoaded ||
+                    !trip ||
+                    !user
+                  }
+                />
+              </View>
+            </>
           )}
-        </View>
-        <FormField
-          label="Notes: "
-          placeholder=""
-          multiline
-          numberOfLines={4}
-          textAlignVertical="top"
-          value={notes}
-          onChangeText={setNotes}
-          maxLength={500}
-          error={fieldErrors.notes}
-        />
-        <Text
-          style={{
-            color: theme.secondaryText,
-            fontFamily: fontFamily.roovia,
-            fontSize: fontSize.caption,
-            textAlign: "right",
-          }}
-        >
-          {notes.length}/500
-        </Text>
-        <View style={{ marginTop: spacing.lg }}>
-          <Button
-            title={isSaving ? "Saving changes..." : "Save changes"}
-            onPress={handleEditTrip}
-            disabled={isSaving}
-          />
-        </View>
       </ScrollView>
     </View>
   );

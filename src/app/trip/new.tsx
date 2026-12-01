@@ -14,6 +14,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDestinations } from "@/hooks/useDestinations";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import ErrorMessage from "@/components/ErrorMessage";
+import { useAuth } from "@/context/AuthContext";
+import { useCreateTrip } from "@/hooks/useCreateTrip";
+import { useAddDestinationToTrip } from "@/hooks/useAddDestinationToTrip";
 
 type FieldErrors = {
   title?: string;
@@ -27,6 +30,9 @@ export default function NewPlanPage() {
   const { colorMode } = useColorMode();
   const theme = colors[colorMode];
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
+  const createTrip = useCreateTrip();
+  const addDestination = useAddDestinationToTrip();
   const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -87,11 +93,55 @@ export default function NewPlanPage() {
     }
     return errors;
   };
-  const handleCreateTrip = () => {
+  const handleCreateTrip = async () => {
+    if (isSaving) return;
     const errors = validate();
     setFieldErrors(errors);
+    setServerError("");
 
     if (Object.keys(errors).length > 0) return;
+    if (!user) {
+      setServerError("You must sign in to create a trip.");
+      return;
+    }
+
+    setIsSaving(true);
+    let createdTripId: string | null = null;
+    try {
+      const trip = await createTrip.mutateAsync({
+        user_id: user.id,
+        title: title.trim(),
+        start_date: startDate,
+        end_date: endDate,
+        notes: notes.trim(),
+      });
+      createdTripId = trip.id;
+      for (const destinationId of selectedDestinations) {
+        await addDestination.mutateAsync({
+          tripId: trip.id,
+          destinationId: destinationId,
+        });
+      }
+      router.replace({
+        pathname: "/trip/[id]",
+        params: { id: trip.id },
+      });
+    } catch {
+      if (createdTripId) {
+        router.replace({
+          pathname: "/trip/edit",
+          params: {
+            id: createdTripId,
+            message:
+              "Your trip was created, but some destinations could not be saved. Please review your destinations.",
+          },
+        });
+      } else {
+        setServerError("Unable to create trip. Please try again.");
+      }
+    } finally {
+      setIsSaving(false);
+    }
   };
   const problemCount = Object.keys(fieldErrors).length;
   return (
