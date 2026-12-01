@@ -6,13 +6,8 @@ export function useRemoveDestinationFromTrip() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({
-      id,
-      tripId,
-    }: {
-      id: string;
-      tripId: string;
-    }) => removeTripDestination(id),
+    mutationFn: ({ id }: { id: string; tripId: string }) =>
+      removeTripDestination(id),
 
     onSuccess: (_, { tripId }) => {
       return queryClient.invalidateQueries({
