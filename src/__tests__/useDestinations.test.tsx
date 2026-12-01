@@ -15,6 +15,7 @@ test("useDestinations returns destinations from the API", async () => {
     defaultOptions: {
       queries: {
         retry: false,
+        gcTime: Infinity,
       },
     },
   });
@@ -23,9 +24,16 @@ test("useDestinations returns destinations from the API", async () => {
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
 
-  const { result } = await renderHook(() => useDestinations(), { wrapper });
-
-  await waitFor(() => {
-    expect(result.current.data).toHaveLength(2);
+  const { result, unmount } = await renderHook(() => useDestinations(), {
+    wrapper,
   });
+
+  try {
+    await waitFor(() => {
+      expect(result.current.data).toHaveLength(2);
+    });
+  } finally {
+    unmount();
+    queryClient.clear();
+  }
 });
