@@ -4,11 +4,11 @@ import { useColorMode } from "@/context/ColorMode";
 import { colors } from "@/design/themes";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack } from "expo-router";
-import { Button, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function PlanPage() {
-  const { colorMode, setColorMode } = useColorMode();
+  const { colorMode } = useColorMode();
   const theme = colors[colorMode];
   const insets = useSafeAreaInsets();
 
@@ -31,12 +31,6 @@ export default function PlanPage() {
           <Ionicons name="chevron-back" size={26} color={theme.mainText} />
         </Pressable>
       </View>
-      <Button
-        title="Change Color Mode"
-        onPress={() =>
-          setColorMode(colorMode === "lightMode" ? "darkMode" : "lightMode")
-        }
-      />
     </View>
   );
 }
