@@ -4,7 +4,6 @@ import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack } from "expo-router";
 import {
-  Button,
   Pressable,
   StyleSheet,
   View,
@@ -15,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import TripDestinationCard from "@/components/TripDestinationCard";
 
 export default function PlanPage() {
-  const { colorMode, setColorMode } = useColorMode();
+  const { colorMode } = useColorMode();
   const theme = colors[colorMode];
   const insets = useSafeAreaInsets();
 
@@ -50,12 +49,6 @@ export default function PlanPage() {
             <Ionicons name="chevron-back" size={26} color={theme.mainText} />
           </Pressable>
         </View>
-        <Button
-          title="Change Color Mode"
-          onPress={() =>
-            setColorMode(colorMode === "lightMode" ? "darkMode" : "lightMode")
-          }
-        />
         <View style={styles.content}>
           <Text style={[styles.title, { color: theme.mainText }]}>
             Spring in Europe
