@@ -1,15 +1,23 @@
 import { Href, useRouter } from "expo-router";
 import { useState } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Button } from "../../components/Button";
 import DestinationCard from "../../components/DestinationCard";
 import ErrorMessage from "../../components/ErrorMessage";
 import LoadingSkeleton from "../../components/LoadingSkeleton";
 import { categories, getCategoryLabel } from "../../constants/categories";
 import { useColorMode } from "../../context/ColorMode";
-import { useBucketList } from "../../hooks/useBucketList";
 import { colors } from "../../design/themes";
+import { useBucketList } from "../../hooks/useBucketList";
 import { useDestinations } from "../../hooks/useDestinations";
+import { usePullToRefresh } from "../../hooks/usePullToRefresh";
 
 export default function BucketList() {
   const router = useRouter();
@@ -17,15 +25,28 @@ export default function BucketList() {
   const theme = colors[colorMode];
 
   // Get destination data and loading or error status.
-  const { data, isLoading, isError } = useDestinations();
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch: refetchDestinations,
+  } = useDestinations();
 
   // Saved destinations come from the shared bucket list (Supabase).
   const {
     savedIds,
     isSignedIn,
     loading: savedLoading,
+    isError: savedError,
+    refetch: refetchSavedItems,
     toggleSave,
   } = useBucketList();
+
+  // Pull to refresh: reloads destinations and the saved list.
+  // Must stay above the early returns below (hooks can't run after a return).
+  const { refreshProps } = usePullToRefresh({
+    queryKeys: [["destinations"], ["bucket-items"]],
+  });
 
   // Store selected category and any save error message.
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -49,7 +70,7 @@ export default function BucketList() {
     const result = await toggleSave(id);
 
     if (result === "signed-out") {
-      router.push("/(tabs)/profile"); // TODO: remove "as Href" after sign-in is merged
+      router.push("/(tabs)/profile");
     } else if (result === "error") {
       setSaveError("Could not update your bucket list. Please try again.");
     } else {
@@ -77,25 +98,37 @@ export default function BucketList() {
   }
 
   // Show an error message if destinations fail to load.
-  if (isError) {
+  // It is a ScrollView so the user can pull down to try again.
+  if (isError || savedError) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <ScrollView
+        {...refreshProps}
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={styles.scrollContent}
+      >
         <Text style={[styles.title, { color: theme.mainText }]}>
           Bucket List
         </Text>
 
         <ErrorMessage
           title="Unable to load destinations"
-          message="Please try again later."
+          message="Please try again later or pull down to try again."
+          onRetry={() => {
+            void Promise.all([refetchDestinations(), refetchSavedItems()]);
+          }}
         />
-      </View>
+      </ScrollView>
     );
   }
 
   // Signed out users have no bucket list, so ask them to sign in.
   if (!isSignedIn) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <ScrollView
+        {...refreshProps}
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={styles.scrollContent}
+      >
         <Text style={[styles.title, { color: theme.mainText }]}>
           Bucket List
         </Text>
@@ -113,10 +146,10 @@ export default function BucketList() {
             <Button
               title="Sign in"
               onPress={() => router.push("/sign-in" as Href)} // TODO: remove "as Href" after sign-in is merged
-            />{" "}
+            />
           </View>
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -193,6 +226,7 @@ export default function BucketList() {
 
       {/* Display destination cards or an empty results message. */}
       <FlatList
+        {...refreshProps}
         data={filteredDestinations}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContainer}
@@ -236,6 +270,10 @@ export default function BucketList() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    padding: 20,
+  },
+  scrollContent: {
+    flexGrow: 1,
     padding: 20,
   },
   title: {

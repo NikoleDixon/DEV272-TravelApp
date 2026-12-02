@@ -1,9 +1,11 @@
 // Profile Tab: sign in / sign up, account info, and dark mode
 
 import { Button } from "@/components/Button";
+import ErrorMessage from "@/components/ErrorMessage";
 import { useAuth } from "@/context/AuthContext";
 import { useColorMode } from "@/context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -21,7 +23,22 @@ import ScreenHeader from "../../components/ScreenHeader";
 export default function ProfileScreen() {
   const { colorMode, setColorMode } = useColorMode();
   const theme = colors[colorMode];
-  const { user, isSignedIn, loading, signOut } = useAuth();
+  const {
+    user,
+    isSignedIn,
+    loading,
+    authError,
+    retrySession,
+    signOut,
+    refreshUser,
+  } = useAuth();
+
+  // Pull to refresh: re-checks the session when signed in.
+  // Must stay above the `if (loading)` return below.
+  // When you add a profiles query later, add: queryKeys: [["profile"]]
+  const { refreshProps } = usePullToRefresh({
+    onRefresh: isSignedIn ? refreshUser : undefined,
+  });
 
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -51,8 +68,23 @@ export default function ProfileScreen() {
     );
   }
 
+  if (authError) {
+    return (
+      <View style={[styles.flex, { backgroundColor: theme.background }]}>
+        <ErrorMessage
+          title="Unable to load your profile"
+          message="Please check your connection and try again."
+          onRetry={() => {
+            void retrySession();
+          }}
+        />
+      </View>
+    );
+  }
+
   return (
     <ScrollView
+      {...refreshProps}
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={styles.container}
     >
@@ -227,6 +259,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   container: {
+    flexGrow: 1,
     padding: spacing.xl,
     paddingBottom: spacing.xxl,
   },

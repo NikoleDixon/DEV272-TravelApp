@@ -1,43 +1,218 @@
 // Plan Page: This is the page that will provide the details of a plan the user already has.
-
 import { useColorMode } from "@/context/ColorMode";
-import { colors } from "@/design/themes";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, Stack } from "expo-router";
-import { Button, Pressable, StyleSheet, View } from "react-native";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  Image,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import TripDestinationCard from "@/components/TripDestinationCard";
+import { useTrip } from "@/hooks/useTrip";
+import { useTripDestinations } from "@/hooks/useTripDestinations";
+import { useDestinations } from "@/hooks/useDestinations";
+import { Button } from "@/components/Button";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
+import ErrorMessage from "@/components/ErrorMessage";
+import EmptyState from "@/components/EmptyState";
 
 export default function PlanPage() {
-  const { colorMode, setColorMode } = useColorMode();
+  const { colorMode } = useColorMode();
   const theme = colors[colorMode];
   const insets = useSafeAreaInsets();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const {
+    data: trip,
+    isLoading: tripsLoading,
+    isError: tripError,
+  } = useTrip(id);
+  const {
+    data: tripDestinations = [],
+    isLoading: tripDestinationsLoading,
+    isError: tripDestinationsError,
+  } = useTripDestinations(id);
+  const {
+    data: destinations = [],
+    isLoading: destinationsLoading,
+    isError: destinationsError,
+  } = useDestinations();
+  const isLoading =
+    tripsLoading || tripDestinationsLoading || destinationsLoading;
 
+  // Shared pull-to-refresh hook
+  const { refreshProps } = usePullToRefresh();
+
+  const isError = tripError || tripDestinationsError || destinationsError;
+  const tripDays =
+    trip?.start_date && trip?.end_date
+      ? (new Date(trip.end_date).getTime() -
+          new Date(trip.start_date).getTime()) /
+          86400000 +
+        1
+      : 0;
+  const firstDestination = destinations.find(
+    (destination) => destination.id === tripDestinations[0]?.destination_id,
+  );
   return (
-    <View
-      style={[
-        styles.container,
-        { backgroundColor: theme.background, paddingTop: insets.top },
-      ]}
-    >
+    <>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          style={styles.backButton}
+      <ScrollView
+        style={[styles.container, { backgroundColor: theme.background }]}
+        contentContainerStyle={{
+          paddingTop: insets.top,
+        }}
+        {...refreshProps}
+      >
+        <View
+          style={[
+            styles.topBar,
+            { backgroundColor: theme.placeholderBackground },
+          ]}
         >
-          <Ionicons name="chevron-back" size={26} color={theme.mainText} />
-        </Pressable>
-      </View>
-      <Button
-        title="Change Color Mode"
-        onPress={() =>
-          setColorMode(colorMode === "lightMode" ? "darkMode" : "lightMode")
-        }
-      />
-    </View>
+          {firstDestination?.image_url && (
+            <Image
+              source={{ uri: firstDestination.image_url }}
+              style={styles.coverImage}
+              accessible={false}
+            />
+          )}
+          <Pressable
+            onPress={() => router.back()}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            style={[
+              styles.backButton,
+              {
+                backgroundColor: theme.elementBackground,
+                borderColor: theme.mainText,
+              },
+            ]}
+          >
+            <Ionicons name="chevron-back" size={26} color={theme.mainText} />
+          </Pressable>
+        </View>
+        {isLoading ? (
+          <LoadingSkeleton />
+        ) : isError ? (
+          <ErrorMessage
+            title="Unable to load trip"
+            message="Something went wrong."
+          />
+        ) : !trip ? (
+          <EmptyState
+            title="Trip not found"
+            message="This trip is not available."
+          />
+        ) : (
+          <View style={styles.content}>
+            <Text style={[styles.title, { color: theme.mainText }]}>
+              {trip?.title}
+            </Text>
+            <Button
+              title="Edit Trip"
+              onPress={() =>
+                router.push({
+                  pathname: "/trip/edit",
+                  params: { id },
+                })
+              }
+            />
+            <View
+              style={[
+                styles.dateCard,
+                {
+                  backgroundColor: theme.elementBackground,
+                  borderColor: theme.cardBorderColor,
+                },
+              ]}
+            >
+              <Ionicons
+                name="calendar-outline"
+                size={24}
+                color={theme.highlightColor}
+              />
+
+              <View style={styles.dateInfo}>
+                <Text
+                  style={[styles.dateLabel, { color: theme.secondaryText }]}
+                >
+                  Travel dates
+                </Text>
+
+                <Text style={[styles.dateText, { color: theme.mainText }]}>
+                  {trip?.start_date} – {trip?.end_date}
+                </Text>
+
+                <Text
+                  style={[styles.dateLabel, { color: theme.secondaryText }]}
+                >
+                  {tripDays > 0 ? `${tripDays} days` : "No dates selected"}
+                </Text>
+              </View>
+            </View>
+            <Text style={[styles.sectionTitle, { color: theme.mainText }]}>
+              Destinations ({tripDestinations.length})
+            </Text>
+            {tripDestinations.length === 0 && (
+              <EmptyState
+                title="No destinations yet"
+                message="Add destinations to your trip."
+              />
+            )}
+            {tripDestinations.map((item) => {
+              const destination = destinations.find(
+                (destination) => destination.id === item.destination_id,
+              );
+
+              if (!destination) {
+                return null;
+              }
+
+              return (
+                <View key={item.id}>
+                  <TripDestinationCard
+                    name={destination.name}
+                    country={destination.country}
+                    category={destination.category}
+                    imageUrl={destination.image_url ?? ""}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/destination/[id]",
+                        params: { id: destination.id },
+                      })
+                    }
+                  />
+                  <View style={styles.destinationSeparator} />
+                </View>
+              );
+            })}
+            <Text style={[styles.sectionTitle, { color: theme.mainText }]}>
+              Notes
+            </Text>
+            <View
+              style={[
+                styles.notesCard,
+                {
+                  backgroundColor: theme.elementBackground,
+                  borderColor: theme.cardBorderColor,
+                },
+              ]}
+            >
+              <Text style={[styles.notesText, { color: theme.mainText }]}>
+                {trip?.notes || "No notes added yet."}
+              </Text>
+            </View>
+          </View>
+        )}
+      </ScrollView>
+    </>
   );
 }
 
@@ -45,17 +220,74 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    height: 220,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    alignItems: "flex-start",
   },
   backButton: {
-    padding: 4,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
+  },
+  content: {
+    padding: spacing.xl,
+  },
+  title: {
+    fontFamily: fontFamily.title,
+    fontSize: fontSize.screenTitle,
+    marginBottom: spacing.md,
+  },
+  dateCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.md,
+    padding: spacing.lg,
+    marginTop: spacing.lg,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  dateInfo: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  dateLabel: {
+    fontFamily: fontFamily.roovia,
+    fontSize: fontSize.caption,
+  },
+  dateText: {
+    fontFamily: fontFamily.roovia,
+    fontSize: fontSize.body,
+    fontWeight: "600",
+  },
+  sectionTitle: {
+    fontFamily: fontFamily.title,
+    fontSize: fontSize.sectionTitle,
+    marginTop: spacing.xl,
+    marginBottom: spacing.md,
+  },
+  destinationSeparator: {
+    height: spacing.md,
+  },
+  notesCard: {
+    padding: spacing.lg,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  notesText: {
+    fontFamily: fontFamily.roovia,
+    fontSize: fontSize.body,
+    lineHeight: 24,
+  },
+  coverImage: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
   },
 });

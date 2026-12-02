@@ -7,15 +7,15 @@
 // Writing: useAddBucketItem and useRemoveBucketItem.
 // Both hooks handle optimistic updates, rollback, and query invalidation.
 // Screens only call useBucketList() and never call Supabase.
+// Refreshing is done by usePullToRefresh on each screen.
 
 import { useAuth } from "@/context/AuthContext";
-import { useBucketItems } from "@/hooks/useBucketItems";
 import { useAddBucketItem } from "@/hooks/useAddBucketItem";
-import { useRemoveBucketItem } from "@/hooks/useRemoveBucketItem";
+import { useBucketItems } from "@/hooks/useBucketItems";
 import { useDestinations } from "@/hooks/useDestinations";
-import { useFocusEffect } from "expo-router";
-import { useCallback, useRef } from "react";
+import { useRemoveBucketItem } from "@/hooks/useRemoveBucketItem";
 import { useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 
 // "ok" = it worked
 // "signed-out" = nobody is signed in, so the screen should open Sign in
@@ -32,8 +32,7 @@ export function useBucketList() {
     data: items = [],
     isLoading,
     isError,
-    isRefetching,
-    refetch,
+    refetch: refetchSavedItems,
   } = useBucketItems(userId);
 
   // All destinations (the same cached data Explore uses, so no extra fetch).
@@ -44,14 +43,6 @@ export function useBucketList() {
     isLoading: destinationsLoading,
     isError: destinationsError,
   } = useDestinations();
-
-  // Reload the saved list whenever this tab comes into focus, so a tab that
-  // missed a change made on another tab catches up.
-  useFocusEffect(
-    useCallback(() => {
-      if (userId) refetch();
-    }, [userId, refetch]),
-  );
 
   // Remembers which destinations are saving right now,
   // so a double tap does not run twice.
@@ -64,9 +55,7 @@ export function useBucketList() {
   const toggleSave = async (destinationId: string): Promise<ToggleResult> => {
     if (!userId) return "signed-out";
     if (
-      queryClient.isMutating({
-        mutationKey: ["bucket-items-mutation"],
-      }) > 0
+      queryClient.isMutating({ mutationKey: ["bucket-items-mutation"] }) > 0
     ) {
       return "ok";
     }
@@ -81,12 +70,9 @@ export function useBucketList() {
       );
 
       if (existing) {
-        await removeMutation.mutateAsync({ id: existing.id, userId: userId });
+        await removeMutation.mutateAsync({ id: existing.id, userId });
       } else {
-        await addMutation.mutateAsync({
-          userId: userId,
-          destinationId: destinationId,
-        });
+        await addMutation.mutateAsync({ userId, destinationId });
       }
 
       return "ok";
@@ -111,11 +97,7 @@ export function useBucketList() {
     loading:
       authLoading || (userId !== null && (isLoading || destinationsLoading)),
     isError: isError || destinationsError,
-    isRefetching,
-    // Awaitable so pull-to-refresh knows when to stop spinning
-    refetch: async (): Promise<void> => {
-      if (userId) await refetch();
-    },
+    refetch: refetchSavedItems,
     toggleSave,
   };
 }

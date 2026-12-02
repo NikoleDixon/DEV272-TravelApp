@@ -3,10 +3,10 @@ import { colors } from "@/design/themes";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { Tabs } from "expo-router";
-import { Button, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 export default function TabLayout() {
-  const { colorMode, setColorMode } = useColorMode();
+  const { colorMode } = useColorMode();
   const theme = colors[colorMode];
 
   return (
@@ -40,14 +40,6 @@ export default function TabLayout() {
               >
                 Roovia
               </Text>
-              <Button
-                title="Change Color Mode"
-                onPress={() =>
-                  setColorMode(
-                    colorMode === "lightMode" ? "darkMode" : "lightMode",
-                  )
-                }
-              />
             </View>
           ),
           headerTitleAlign: "left",
@@ -92,14 +84,6 @@ export default function TabLayout() {
               >
                 Roovia
               </Text>
-              <Button
-                title="Change Color Mode"
-                onPress={() =>
-                  setColorMode(
-                    colorMode === "lightMode" ? "darkMode" : "lightMode",
-                  )
-                }
-              />
             </View>
           ),
           headerTitleAlign: "left",
@@ -144,14 +128,6 @@ export default function TabLayout() {
               >
                 Roovia
               </Text>
-              <Button
-                title="Change Color Mode"
-                onPress={() =>
-                  setColorMode(
-                    colorMode === "lightMode" ? "darkMode" : "lightMode",
-                  )
-                }
-              />
             </View>
           ),
           headerTitleAlign: "left",
@@ -196,14 +172,6 @@ export default function TabLayout() {
               >
                 Roovia
               </Text>
-              <Button
-                title="Change Color Mode"
-                onPress={() =>
-                  setColorMode(
-                    colorMode === "lightMode" ? "darkMode" : "lightMode",
-                  )
-                }
-              />
             </View>
           ),
           headerTitleAlign: "left",

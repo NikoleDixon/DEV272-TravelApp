@@ -44,6 +44,24 @@ export async function addTrip(
   return data as Trip;
 }
 
+export async function updateTrip(
+  id: string,
+  trip: Pick<Trip, "title" | "start_date" | "end_date" | "notes">,
+): Promise<Trip> {
+  const { data, error } = await supabase
+    .from("trips")
+    .update(trip)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    throw error;
+  }
+
+  return data as Trip;
+}
+
 export async function deleteTrip(id: string): Promise<void> {
   const { error } = await supabase.from("trips").delete().eq("id", id);
 
