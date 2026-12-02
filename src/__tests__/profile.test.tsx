@@ -1,8 +1,8 @@
-import { fireEvent, render } from "@testing-library/react-native";
-
 import ProfileScreen from "@/app/(tabs)/profile";
 import { useAuth } from "@/context/AuthContext";
 import { ColorModeProvider } from "@/context/ColorMode";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render } from "@testing-library/react-native";
 
 jest.mock("@/context/AuthContext", () => ({
   useAuth: jest.fn(),
@@ -34,10 +34,20 @@ beforeEach(() => {
 });
 
 test("retries loading the profile when Try Again is pressed", async () => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+      },
+    },
+  });
+
   const { getByText } = await render(
-    <ColorModeProvider>
-      <ProfileScreen />
-    </ColorModeProvider>,
+    <QueryClientProvider client={queryClient}>
+      <ColorModeProvider>
+        <ProfileScreen />
+      </ColorModeProvider>
+    </QueryClientProvider>,
   );
 
   expect(getByText("Unable to load your profile")).toBeOnTheScreen();

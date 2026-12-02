@@ -2,6 +2,7 @@ import BucketList from "@/app/(tabs)/bucketList";
 import { ColorModeProvider } from "@/context/ColorMode";
 import { useBucketList } from "@/hooks/useBucketList";
 import { useDestinations } from "@/hooks/useDestinations";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render } from "@testing-library/react-native";
 
 jest.mock("@/hooks/useBucketList", () => ({
@@ -47,10 +48,20 @@ beforeEach(() => {
 });
 
 function renderBucketList() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+      },
+    },
+  });
+
   return render(
-    <ColorModeProvider>
-      <BucketList />
-    </ColorModeProvider>,
+    <QueryClientProvider client={queryClient}>
+      <ColorModeProvider>
+        <BucketList />
+      </ColorModeProvider>
+    </QueryClientProvider>,
   );
 }
 

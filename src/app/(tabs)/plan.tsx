@@ -1,20 +1,21 @@
 // Plan Tab: for planning a trip
-import { View, Pressable, Text, FlatList, StyleSheet } from "react-native";
-import { useColorMode } from "@/context/ColorMode";
-import { colors, spacing, fontFamily, fontSize } from "@/design/themes";
-import ScreenHeader from "@/components/ScreenHeader";
-import { useAuth } from "@/context/AuthContext";
+import { Button } from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
+import ErrorMessage from "@/components/ErrorMessage";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
+import ScreenHeader from "@/components/ScreenHeader";
+import TripCard from "@/components/TripCard";
+import { useAuth } from "@/context/AuthContext";
+import { useColorMode } from "@/context/ColorMode";
+import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
+import { useDestinations } from "@/hooks/useDestinations";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { useTripDestinations } from "@/hooks/useTripDestinations";
+import { useTrips } from "@/hooks/useTrips";
+import type { Trip } from "@/types/trip";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { useTrips } from "@/hooks/useTrips";
-import TripCard from "@/components/TripCard";
-import { Button } from "@/components/Button";
-import LoadingSkeleton from "@/components/LoadingSkeleton";
-import ErrorMessage from "@/components/ErrorMessage";
-import { useTripDestinations } from "@/hooks/useTripDestinations";
-import { useDestinations } from "@/hooks/useDestinations";
-import type { Trip } from "@/types/trip";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 function TripCardItem({ trip }: { trip: Trip }) {
   const {
@@ -22,11 +23,13 @@ function TripCardItem({ trip }: { trip: Trip }) {
     isLoading: tripsLoading,
     isError: tripsError,
   } = useTripDestinations(trip.id);
+
   const {
     data: destinations = [],
     isLoading: destinationsLoading,
     isError: destinationsError,
   } = useDestinations();
+
   if (tripsLoading || destinationsLoading) {
     return <LoadingSkeleton />;
   }
@@ -44,6 +47,7 @@ function TripCardItem({ trip }: { trip: Trip }) {
     const destination = destinations.find(
       (destination) => destination.id === item.destination_id,
     );
+
     return destination?.name ?? "Unknown destination";
   });
 
@@ -62,25 +66,30 @@ function TripCardItem({ trip }: { trip: Trip }) {
     />
   );
 }
+
 export default function PlanScreen() {
   const { colorMode } = useColorMode();
   const theme = colors[colorMode];
+
   const { user, isSignedIn, loading: authLoading } = useAuth();
-  const {
-    data: trips = [],
-    isLoading,
-    isError,
-    refetch,
-    isRefetching,
-  } = useTrips(user?.id);
+
+  const { data: trips = [], isLoading, isError, refetch } = useTrips(user?.id);
+
+  // Shared pull-to-refresh hook
+  const { refreshProps } = usePullToRefresh({
+    onRefresh: refetch,
+  });
+
   const sortedTrips = [...trips].sort((a, b) =>
     (a.start_date ?? "9999-12-31").localeCompare(b.start_date ?? "9999-12-31"),
   );
+
   if (authLoading) {
     return (
       <View style={[styles.container, { backgroundColor: theme.background }]} />
     );
   }
+
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>
       <ScreenHeader
@@ -91,6 +100,7 @@ export default function PlanScreen() {
             : "You are browsing as a guest"
         }
       />
+
       {!isSignedIn && (
         <View style={styles.guestContainer}>
           <View>
@@ -118,6 +128,7 @@ export default function PlanScreen() {
               }
             />
           </View>
+
           <Pressable
             onPress={() => router.navigate("/")}
             accessibilityRole="link"
@@ -132,6 +143,7 @@ export default function PlanScreen() {
           </Pressable>
         </View>
       )}
+
       {isSignedIn && isLoading && (
         <View style={styles.skeletons}>
           <LoadingSkeleton />
@@ -139,6 +151,7 @@ export default function PlanScreen() {
           <LoadingSkeleton />
         </View>
       )}
+
       {isSignedIn && !isLoading && isError && (
         <ErrorMessage
           title="Unable to load trips"
@@ -146,6 +159,7 @@ export default function PlanScreen() {
           onRetry={() => refetch()}
         />
       )}
+
       {isSignedIn && !isLoading && !isError && trips.length === 0 && (
         <EmptyState
           title="No trips yet"
@@ -171,6 +185,7 @@ export default function PlanScreen() {
           }
         />
       )}
+
       {isSignedIn && !isLoading && !isError && trips.length > 0 && (
         <View style={styles.tripsContainer}>
           <Button
@@ -184,8 +199,7 @@ export default function PlanScreen() {
 
           <FlatList
             data={sortedTrips}
-            refreshing={isRefetching}
-            onRefresh={() => refetch()}
+            {...refreshProps}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => <TripCardItem trip={item} />}
             ItemSeparatorComponent={() => <View style={styles.cardSeparator} />}
@@ -195,6 +209,7 @@ export default function PlanScreen() {
     </View>
   );
 }
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
