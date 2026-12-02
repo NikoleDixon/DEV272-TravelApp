@@ -25,13 +25,20 @@ export default function BucketList() {
   const theme = colors[colorMode];
 
   // Get destination data and loading or error status.
-  const { data, isLoading, isError } = useDestinations();
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch: refetchDestinations,
+  } = useDestinations();
 
   // Saved destinations come from the shared bucket list (Supabase).
   const {
     savedIds,
     isSignedIn,
     loading: savedLoading,
+    isError: savedError,
+    refetch: refetchSavedItems,
     toggleSave,
   } = useBucketList();
 
@@ -92,7 +99,7 @@ export default function BucketList() {
 
   // Show an error message if destinations fail to load.
   // It is a ScrollView so the user can pull down to try again.
-  if (isError) {
+  if (isError || savedError) {
     return (
       <ScrollView
         {...refreshProps}
@@ -105,7 +112,10 @@ export default function BucketList() {
 
         <ErrorMessage
           title="Unable to load destinations"
-          message="Pull down to try again."
+          message="Please try again later or pull down to try again."
+          onRetry={() => {
+            void Promise.all([refetchDestinations(), refetchSavedItems()]);
+          }}
         />
       </ScrollView>
     );

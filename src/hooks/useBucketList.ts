@@ -28,7 +28,12 @@ export function useBucketList() {
   const queryClient = useQueryClient();
 
   // Read: the saved rows for this user (an empty list while signed out)
-  const { data: items = [], isLoading, isError } = useBucketItems(userId);
+  const {
+    data: items = [],
+    isLoading,
+    isError,
+    refetch: refetchSavedItems,
+  } = useBucketItems(userId);
 
   // All destinations (the same cached data Explore uses, so no extra fetch).
   // We match these against the saved ids instead of relying on the joined
@@ -92,6 +97,7 @@ export function useBucketList() {
     loading:
       authLoading || (userId !== null && (isLoading || destinationsLoading)),
     isError: isError || destinationsError,
+    refetch: refetchSavedItems,
     toggleSave,
   };
 }
