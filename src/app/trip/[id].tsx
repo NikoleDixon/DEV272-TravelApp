@@ -2,22 +2,59 @@
 import { useColorMode } from "@/context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, Stack } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import {
   Pressable,
-  StyleSheet,
-  View,
-  Text,
   ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  Image,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import TripDestinationCard from "@/components/TripDestinationCard";
+import { useTrip } from "@/hooks/useTrip";
+import { useTripDestinations } from "@/hooks/useTripDestinations";
+import { useDestinations } from "@/hooks/useDestinations";
+import { Button } from "@/components/Button";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
+import ErrorMessage from "@/components/ErrorMessage";
+import EmptyState from "@/components/EmptyState";
 
 export default function PlanPage() {
   const { colorMode } = useColorMode();
   const theme = colors[colorMode];
   const insets = useSafeAreaInsets();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const {
+    data: trip,
+    isLoading: tripsLoading,
+    isError: tripError,
+  } = useTrip(id);
+  const {
+    data: tripDestinations = [],
+    isLoading: tripDestinationsLoading,
+    isError: tripDestinationsError,
+  } = useTripDestinations(id);
+  const {
+    data: destinations = [],
+    isLoading: destinationsLoading,
+    isError: destinationsError,
+  } = useDestinations();
+  const isLoading =
+    tripsLoading || tripDestinationsLoading || destinationsLoading;
 
+  const isError = tripError || tripDestinationsError || destinationsError;
+  const tripDays =
+    trip?.start_date && trip?.end_date
+      ? (new Date(trip.end_date).getTime() -
+          new Date(trip.start_date).getTime()) /
+          86400000 +
+        1
+      : 0;
+  const firstDestination = destinations.find(
+    (destination) => destination.id === tripDestinations[0]?.destination_id,
+  );
   return (
     <View
       style={[
@@ -33,6 +70,13 @@ export default function PlanPage() {
             { backgroundColor: theme.placeholderBackground },
           ]}
         >
+          {firstDestination?.image_url && (
+            <Image
+              source={{ uri: firstDestination.image_url }}
+              style={styles.coverImage}
+              accessible={false}
+            />
+          )}
           <Pressable
             onPress={() => router.back()}
             hitSlop={12}
@@ -49,74 +93,119 @@ export default function PlanPage() {
             <Ionicons name="chevron-back" size={26} color={theme.mainText} />
           </Pressable>
         </View>
-        <View style={styles.content}>
-          <Text style={[styles.title, { color: theme.mainText }]}>
-            Spring in Europe
-          </Text>
-          <View
-            style={[
-              styles.dateCard,
-              {
-                backgroundColor: theme.elementBackground,
-                borderColor: theme.cardBorderColor,
-              },
-            ]}
-          >
-            <Ionicons
-              name="calendar-outline"
-              size={24}
-              color={theme.highlightColor}
+        {isLoading ? (
+          <LoadingSkeleton />
+        ) : isError ? (
+          <ErrorMessage
+            title="Unable to load trip"
+            message="Something went wrong."
+          />
+        ) : !trip ? (
+          <EmptyState
+            title="Trip not found"
+            message="This trip is not available."
+          />
+        ) : (
+          <View style={styles.content}>
+            <Text style={[styles.title, { color: theme.mainText }]}>
+              {trip?.title}
+            </Text>
+            <Button
+              title="Edit Trip"
+              onPress={() =>
+                router.push({
+                  pathname: "/trip/edit",
+                  params: { id },
+                })
+              }
             />
+            <View
+              style={[
+                styles.dateCard,
+                {
+                  backgroundColor: theme.elementBackground,
+                  borderColor: theme.cardBorderColor,
+                },
+              ]}
+            >
+              <Ionicons
+                name="calendar-outline"
+                size={24}
+                color={theme.highlightColor}
+              />
 
-            <View style={styles.dateInfo}>
-              <Text style={[styles.dateLabel, { color: theme.secondaryText }]}>
-                Travel dates
-              </Text>
+              <View style={styles.dateInfo}>
+                <Text
+                  style={[styles.dateLabel, { color: theme.secondaryText }]}
+                >
+                  Travel dates
+                </Text>
 
-              <Text style={[styles.dateText, { color: theme.mainText }]}>
-                Sat, Apr 10 – Tue, Apr 20, 2027
-              </Text>
+                <Text style={[styles.dateText, { color: theme.mainText }]}>
+                  {trip?.start_date} – {trip?.end_date}
+                </Text>
 
-              <Text style={[styles.dateLabel, { color: theme.secondaryText }]}>
-                11 days
+                <Text
+                  style={[styles.dateLabel, { color: theme.secondaryText }]}
+                >
+                  {tripDays > 0 ? `${tripDays} days` : "No dates selected"}
+                </Text>
+              </View>
+            </View>
+            <Text style={[styles.sectionTitle, { color: theme.mainText }]}>
+              Destinations ({tripDestinations.length})
+            </Text>
+            {tripDestinations.length === 0 && (
+              <EmptyState
+                title="No destinations yet"
+                message="Add destinations to your trip."
+              />
+            )}
+            {tripDestinations.map((item) => {
+              const destination = destinations.find(
+                (destination) => destination.id === item.destination_id,
+              );
+
+              if (!destination) {
+                return null;
+              }
+
+              return (
+                <View key={item.id}>
+                  <TripDestinationCard
+                    name={destination.name}
+                    country={destination.country}
+                    category={destination.category}
+                    imageUrl={destination.image_url ?? ""}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/destination/[id]",
+                        params: { id: destination.id },
+                      })
+                    }
+                  />
+                  <View style={styles.destinationSeparator} />
+                </View>
+              );
+            })}
+            <Text style={[styles.sectionTitle, { color: theme.mainText }]}>
+              Notes
+            </Text>
+            <View
+              style={[
+                styles.notesCard,
+                {
+                  backgroundColor: theme.elementBackground,
+                  borderColor: theme.cardBorderColor,
+                },
+              ]}
+            >
+              <Text style={[styles.notesText, { color: theme.mainText }]}>
+                {trip?.notes || "No notes added yet."}
               </Text>
             </View>
           </View>
-          <Text style={[styles.sectionTitle, { color: theme.mainText }]}>
-            Destinations (2)
-          </Text>
-          <TripDestinationCard
-            name="Lisbon"
-            country="Portugal"
-            category="Cities"
-            imageUrl=""
-            onPress={() => {}}
-          />
-          <View style={styles.destinationSeparator} />
-          <TripDestinationCard
-            name="Santorini"
-            country="Greece"
-            category="Beaches"
-            imageUrl=""
-            onPress={() => {}}
-          />
-          <Text style={[styles.sectionTitle, { color: theme.mainText }]}>
-            Notes
-          </Text>
-          <View
-            style={[
-              styles.notesCard,
-              {
-                backgroundColor: theme.elementBackground,
-                borderColor: theme.cardBorderColor,
-              },
-            ]}
-          >
-            <Text style={[styles.notesText, { color: theme.mainText }]}>
-              Book the ferry from Athens to Santorini early.
-            </Text>
-          </View>
-        </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -147,6 +236,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: fontFamily.title,
     fontSize: fontSize.screenTitle,
+    marginBottom: spacing.md,
   },
   dateCard: {
     flexDirection: "row",
@@ -188,5 +278,12 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.roovia,
     fontSize: fontSize.body,
     lineHeight: 24,
+  },
+  coverImage: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    height: "100%",
   },
 });
