@@ -1,6 +1,7 @@
 // Profile Tab: sign in / sign up, account info, and dark mode
 
 import { Button } from "@/components/Button";
+import ErrorMessage from "@/components/ErrorMessage";
 import { useAuth } from "@/context/AuthContext";
 import { useColorMode } from "@/context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
@@ -21,7 +22,8 @@ import ScreenHeader from "../../components/ScreenHeader";
 export default function ProfileScreen() {
   const { colorMode, setColorMode } = useColorMode();
   const theme = colors[colorMode];
-  const { user, isSignedIn, loading, signOut } = useAuth();
+  const { user, isSignedIn, loading, authError, retrySession, signOut } =
+    useAuth();
 
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -48,6 +50,20 @@ export default function ProfileScreen() {
   if (loading) {
     return (
       <View style={[styles.flex, { backgroundColor: theme.background }]} />
+    );
+  }
+
+  if (authError) {
+    return (
+      <View style={[styles.flex, { backgroundColor: theme.background }]}>
+        <ErrorMessage
+          title="Unable to load your profile"
+          message="Please check your connection and try again."
+          onRetry={() => {
+            void retrySession();
+          }}
+        />
+      </View>
     );
   }
 

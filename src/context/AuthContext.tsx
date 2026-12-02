@@ -1,6 +1,12 @@
 import { supabase } from "@/lib/supabase";
 import type { User } from "@supabase/supabase-js";
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
 type SignUpResult = {
   error: string | null;
@@ -12,6 +18,8 @@ type AuthContextType = {
   user: User | null;
   isSignedIn: boolean;
   loading: boolean;
+  authError: string | null;
+  retrySession: () => Promise<void>;
   // Returns an error message, or null if it worked.
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (email: string, password: string) => Promise<SignUpResult>;
@@ -25,40 +33,52 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const loadSession = useCallback(async () => {
+    try {
+      const {
+        data: { session },
+        error,
+      } = await supabase.auth.getSession();
+
+      if (error) {
+        throw error;
+      }
+
+      setUser(session?.user ?? null);
+    } catch (error) {
+      setAuthError(
+        error instanceof Error
+          ? error.message
+          : "Unable to load your session. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const retrySession = async () => {
+    setLoading(true);
+    setAuthError(null);
+    await loadSession();
+  };
 
   useEffect(() => {
-    let mounted = true;
-
-    async function loadSession() {
-      try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (mounted) {
-          setUser(session?.user ?? null);
-        }
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
-      }
-    }
-
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      setAuthError(null);
       setLoading(false);
     });
 
-    loadSession();
+    void Promise.resolve().then(() => loadSession());
 
     return () => {
-      mounted = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [loadSession]);
 
   const signIn = async (
     email: string,
@@ -96,6 +116,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         isSignedIn: user !== null,
         loading,
+        authError,
+        retrySession,
         signIn,
         signUp,
         signOut,

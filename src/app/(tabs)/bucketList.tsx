@@ -7,8 +7,8 @@ import ErrorMessage from "../../components/ErrorMessage";
 import LoadingSkeleton from "../../components/LoadingSkeleton";
 import { categories, getCategoryLabel } from "../../constants/categories";
 import { useColorMode } from "../../context/ColorMode";
-import { useBucketList } from "../../hooks/useBucketList";
 import { colors } from "../../design/themes";
+import { useBucketList } from "../../hooks/useBucketList";
 import { useDestinations } from "../../hooks/useDestinations";
 
 export default function BucketList() {
@@ -17,13 +17,20 @@ export default function BucketList() {
   const theme = colors[colorMode];
 
   // Get destination data and loading or error status.
-  const { data, isLoading, isError } = useDestinations();
+  const {
+    data,
+    isLoading,
+    isError,
+    refetch: refetchDestinations,
+  } = useDestinations();
 
   // Saved destinations come from the shared bucket list (Supabase).
   const {
     savedIds,
     isSignedIn,
     loading: savedLoading,
+    isError: savedError,
+    refetch: refetchSavedItems,
     toggleSave,
   } = useBucketList();
 
@@ -77,7 +84,7 @@ export default function BucketList() {
   }
 
   // Show an error message if destinations fail to load.
-  if (isError) {
+  if (isError || savedError) {
     return (
       <View style={[styles.container, { backgroundColor: theme.background }]}>
         <Text style={[styles.title, { color: theme.mainText }]}>
@@ -87,6 +94,9 @@ export default function BucketList() {
         <ErrorMessage
           title="Unable to load destinations"
           message="Please try again later."
+          onRetry={() => {
+            void Promise.all([refetchDestinations(), refetchSavedItems()]);
+          }}
         />
       </View>
     );
