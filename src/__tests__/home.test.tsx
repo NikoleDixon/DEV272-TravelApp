@@ -34,11 +34,12 @@ test("Explore screen shows the destinations", async () => {
     defaultOptions: {
       queries: {
         retry: false,
+        gcTime: Infinity,
       },
     },
   });
 
-  const { findByText } = await render(
+  const { findByText, unmount } = await render(
     <QueryClientProvider client={queryClient}>
       <ColorModeProvider>
         <Index />
@@ -46,6 +47,11 @@ test("Explore screen shows the destinations", async () => {
     </QueryClientProvider>,
   );
 
-  expect(await findByText("Discover, Save and Explore")).toBeOnTheScreen();
-  expect(await findByText("Cancun")).toBeOnTheScreen();
+  try {
+    expect(await findByText("Discover, Save and Explore")).toBeOnTheScreen();
+    expect(await findByText("Cancun")).toBeOnTheScreen();
+  } finally {
+    unmount();
+    queryClient.clear();
+  }
 });
