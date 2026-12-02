@@ -18,6 +18,8 @@ type AuthContextType = {
   // Signs the user out. Returns an error message, or null if it worked.
   // The listener below updates `user` by itself afterwards.
   signOut: () => Promise<string | null>;
+  // Re-checks the session with Supabase. The listener below updates `user`.
+  refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -90,6 +92,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return error ? error.message : null;
   };
 
+  const refreshUser = async (): Promise<void> => {
+    const { error } = await supabase.auth.refreshSession();
+    if (error) console.log("Refresh session error:", error.message);
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -99,6 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signIn,
         signUp,
         signOut,
+        refreshUser,
       }}
     >
       {children}

@@ -4,6 +4,7 @@ import {
   Alert,
   FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -21,6 +22,7 @@ import { useColorMode } from "../../context/ColorMode";
 import { colors, fontSize, spacing } from "../../design/themes";
 import { useBucketList } from "../../hooks/useBucketList";
 import { useDestinations } from "../../hooks/useDestinations";
+import { usePullToRefresh } from "../../hooks/usePullToRefresh";
 
 export default function Index() {
   const router = useRouter();
@@ -32,6 +34,11 @@ export default function Index() {
 
   // Saved destinations come from the shared bucket list (same data as the Bucket List tab).
   const { savedIds, toggleSave } = useBucketList();
+
+  // Pull to refresh: reloads destinations and the saved list.
+  const { refreshProps } = usePullToRefresh({
+    queryKeys: [["destinations"], ["bucket-items"]],
+  });
 
   // Store search text and selected category.
   const [searchText, setSearchText] = useState("");
@@ -99,15 +106,20 @@ export default function Index() {
   }
 
   // Show an error message if destinations fail to load.
+  // It is a ScrollView so the user can pull down to try again.
   if (isError) {
     return (
-      <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <ScrollView
+        {...refreshProps}
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={styles.scrollContent}
+      >
         <ScreenHeader title="Discover, Save and Explore" />
         <ErrorMessage
           title="Unable to load destinations"
-          message="Please try again later."
+          message="Pull down to try again."
         />
-      </View>
+      </ScrollView>
     );
   }
 
@@ -170,6 +182,7 @@ export default function Index() {
 
       {/* Display destination cards or an empty results message. */}
       <FlatList
+        {...refreshProps}
         data={filteredDestinations}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContainer}
@@ -204,6 +217,10 @@ export default function Index() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    padding: spacing.xl,
+  },
+  scrollContent: {
+    flexGrow: 1,
     padding: spacing.xl,
   },
   loadingText: {

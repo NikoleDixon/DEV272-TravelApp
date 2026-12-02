@@ -1,6 +1,8 @@
 import { fireEvent, render } from "@testing-library/react-native";
 
 import PlanScreen from "@/app/(tabs)/plan";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ReactNode } from "react";
 
 // ---- Mocks ----
 
@@ -84,6 +86,18 @@ function setTrips(data: unknown[]) {
   });
 }
 
+const createTestQueryClient = () =>
+  new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+
+function renderWithClient(ui: ReactNode) {
+  const testQueryClient = createTestQueryClient();
+  return render(
+    <QueryClientProvider client={testQueryClient}>{ui}</QueryClientProvider>,
+  );
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
 
@@ -113,7 +127,7 @@ describe("Plan screen", () => {
       loading: false,
     });
 
-    const { getByText, getByLabelText, queryByText } = await render(
+    const { getByText, getByLabelText, queryByText } = await renderWithClient(
       <PlanScreen />,
     );
 
@@ -131,9 +145,8 @@ describe("Plan screen", () => {
   test("a signed in user sees trips sorted by start date with their destinations, and can open one", async () => {
     setTrips(trips);
 
-    const { getByText, getAllByLabelText, getByLabelText } = await render(
-      <PlanScreen />,
-    );
+    const { getByText, getAllByLabelText, getByLabelText } =
+      await renderWithClient(<PlanScreen />);
 
     // Winter (January) comes before Summer (July), even though the data was reversed.
     const cardLabels = getAllByLabelText(/^View details for/).map(
@@ -159,7 +172,9 @@ describe("Plan screen", () => {
   test("a signed in user with no trips sees the empty state and can start creating one", async () => {
     setTrips([]);
 
-    const { getByText, getByLabelText } = await render(<PlanScreen />);
+    const { getByText, getByLabelText } = await renderWithClient(
+      <PlanScreen />,
+    );
 
     expect(getByText("No trips yet")).toBeOnTheScreen();
 

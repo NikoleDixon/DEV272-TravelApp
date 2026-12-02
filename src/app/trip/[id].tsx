@@ -1,5 +1,6 @@
 // Plan Page: This is the page that will provide the details of a plan the user already has.
 import { useColorMode } from "@/context/ColorMode";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -44,6 +45,9 @@ export default function PlanPage() {
   const isLoading =
     tripsLoading || tripDestinationsLoading || destinationsLoading;
 
+  // Shared pull-to-refresh hook
+  const { refreshProps } = usePullToRefresh();
+
   const isError = tripError || tripDestinationsError || destinationsError;
   const tripDays =
     trip?.start_date && trip?.end_date
@@ -56,14 +60,15 @@ export default function PlanPage() {
     (destination) => destination.id === tripDestinations[0]?.destination_id,
   );
   return (
-    <View
-      style={[
-        styles.container,
-        { backgroundColor: theme.background, paddingTop: insets.top },
-      ]}
-    >
+    <>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView>
+      <ScrollView
+        style={[styles.container, { backgroundColor: theme.background }]}
+        contentContainerStyle={{
+          paddingTop: insets.top,
+        }}
+        {...refreshProps}
+      >
         <View
           style={[
             styles.topBar,
@@ -207,7 +212,7 @@ export default function PlanPage() {
           </View>
         )}
       </ScrollView>
-    </View>
+    </>
   );
 }
 
@@ -215,7 +220,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-
   topBar: {
     height: 220,
     paddingHorizontal: 16,
