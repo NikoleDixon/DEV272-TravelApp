@@ -2,7 +2,7 @@
 
 **Discover. Save. Explore.**
 
-Roovia is a travel app that helps people discover new destinations, save places they would like to visit, and organize their travel ideas into personalized trip plans. Users can explore destinations, search by name, filter places by category, and save destinations to their bucket list. The app is designed to make it easier for travelers to keep track of places they want to visit and organize them into trips.
+Roovia (ROW-VIA) is a travel app that helps people discover new destinations, save places they would like to visit, and organize their travel ideas into personalized trip plans. Users can explore destinations, search by name, filter places by category, and save destinations to their bucket list. Signed-in users can create trips, add destinations to them, and edit them later. The app is designed to make it easier for travelers to keep track of places they want to visit and organize them into trips.
 
 ## Team Members
 
@@ -16,38 +16,50 @@ Roovia is a travel app that helps people discover new destinations, save places 
 
 | Screen | What it does | Route type | File | Wireframes |
 | --- | --- | --- | --- | --- |
-| Explore | List of destinations, search, filter by category | Tab | `app/(tabs)/index.tsx`| 1, 9, 12 |
-| Destination details | Shows more information about one destination | Dynamic | `app/destination/[id].tsx` | 2 |
-| Bucket list | Shows saved destinations | Tab | `app/(tabs)/bucket-list.tsx` | 3, 4 |
-| Plan | Shows your trips with button to add a new trip | Tab | `app/(tabs)/plan.tsx` | 5 |
+| Explore | List of destinations, search, filter by category, save to bucket list | Tab | `app/(tabs)/index.tsx` | 1, 9, 12 |
+| Destination details | Shows more information about one destination and lets you save it | Dynamic | `app/destination/[id].tsx` | 2 |
+| Bucket list | Shows saved destinations, with a category filter | Tab | `app/(tabs)/bucketList.tsx` | 3, 4 |
+| Plan | Shows your trips with a button to add a new trip | Tab | `app/(tabs)/plan.tsx` | 5 |
 | Create trip | Form to make a new trip, saves to Plan tab | Stack | `app/trip/new.tsx` | 6, 7 |
-| Trip details | Shows information about selected trip | Dynamic | `app/trip/[id].tsx` | 8 |
-| Profile / Sign in | Sign in, Sign up, and toggle light/dark mode | Tab | `app/(tabs)/profile.tsx` | 10, 11 |
+| Trip details | Shows the dates, destinations and notes of one trip | Dynamic | `app/trip/[id].tsx` | 8 |
+| Edit trip | Form to change a saved trip's name, dates, destinations and notes | Stack | `app/trip/edit.tsx` | 6, 7 |
+| Profile | Account info, sign out, and light/dark mode toggle | Tab | `app/(tabs)/profile.tsx` | 10, 11 |
+| Sign in / Sign up | Create an account or sign in with email and password | Stack | `app/sign-in.tsx`, `app/sign-up.tsx` | 10, 11 |
+
+Guests can browse Explore and Destination details. Saving destinations and planning trips need an account, and the app sends guests to Profile or Sign in when they try.
 
 ## Features
 
 ### Discover and Explore
-- **Explore destinations:** Browse a list of travel destinations.
-- **Search and filter:** Search by name and filter by category to find places faster. (🚧 in work)
+- **Explore destinations:** Browse a list of travel destinations loaded from Supabase.
+- **Search and filter:** Search by name and filter by category
 - **Destination details:** Open any destination to see more information on its own page.
 
 ### Save and Plan
-- **Bucket list:** Save destinations you want to visit and view them in one place. (🚧 in work)
-- **Plan trips:** Create a trip with a form and see all your trips in the Plan tab. (🚧 in work)
-- **Trip details:** Open a trip to review its information. (in work)
+- **Bucket list:** Save destinations you want to visit and view them in one place. Hearts update instantly and roll back if saving fails.
+- **Plan trips:** Create a trip with a form (name, dates, destinations, notes) and see all your trips in the Plan tab.
+- **Trip details and editing:** Open a trip to review it, or edit it later.
 
 ### Account
-- **Sign in and profile:** Create an account and sign in using Supabase authentication. (🚧 in work)
+- **Sign in and profile:** Create an account and sign in using Supabase authentication. Your session is kept on the device.
+- **Dark mode:** Switch between light and dark mode on the Profile tab. The choice is saved on the device.
+
+### Pull to Refresh
+Pull down on a screen to reload its data.
 
 ### Usability and Accessibility
-- **Helpful messages:** Loading states, empty states, and form error messages tell the user what is happening. (🚧 in work)
-- **Accessible design:** Colors meet WCAG 2.2 AA, and all touch targets are at least 48 x 48. (🚧 in work)
-- **Large text support:** The Explore screen reflows correctly at 200% text size. (🚧 in work)
+- **Helpful messages:** Loading states, empty states, and form error messages tell the user what is happening.
+- **Accessible design:** Colors meet WCAG 2.2 AA, and all touch targets are at least 48 x 48.
+- **Large text support:** The Explore screen reflows correctly at 200% text size.
 
 ### Built With
 - React Native and Expo Router
-- FlatList for scrolling lists
+- FlatList and ScrollView for scrolling lists
 - Supabase for authentication and remote data
+- TanStack Query (React Query) for loading, caching and updating data
+- AsyncStorage for saving the login session and the color mode on the device
+- Manrope and Cormorant Garamond fonts (Expo Google Fonts)
+- react-native-calendars for the trip date picker
 
 ## Getting Started
 
@@ -100,12 +112,13 @@ EXPO_PUBLIC_SUPABASE_KEY=
 3. If the `.env` file is missing, ask a teammate for the approved environment variable values before creating one.
 4. Make sure the file contains both `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_KEY`.
 5. Save the file.
-6. Restart the Expo development server if it is already running.
+6. Restart the Expo development server if it is already running. Expo only reads `.env` changes when it starts.
 
 **Important:**
 - Use the team's shared Supabase project credentials.
 - The publishable key is intended for use in the client application.
 - Never use the Supabase `service_role` key or secret key in the app.
+- If the app shows "Unable to load destinations" right after setup, check the two values in `.env` first.
 
 ### 4. Start the App
 
@@ -117,26 +130,88 @@ pnpm start
 
 Expo will start the development server. Follow the instructions in the terminal to open the app in an emulator or on your mobile device.
 
+## Backend: Supabase
+
+Roovia uses [Supabase](https://supabase.com) for sign in and for its database. The app talks to Supabase through one shared client in `lib/supabase.ts`. That client reads the two `.env` values above and stores the login session on the device with AsyncStorage.
+
+### Authentication
+- Email and password sign up and sign in.
+- If email confirmation is turned on in the Supabase project, a new user sees "Check your email to confirm your account, then sign in." and must click the link before signing in.
+- Passwords must be at least 6 characters.
+- Sign in state is shared with the whole app through `AuthContext`, which also provides `signIn`, `signUp`, `signOut` and `refreshUser`.
+
+### Database tables
+
+| Table | What it stores | Main columns |
+| --- | --- | --- |
+| `destinations` | The places users can explore | `id`, `name`, `country`, `region`, `category`, `description`, `image_url`, `best_season`, `cost_level` |
+| `bucket_items` | Destinations a user saved | `id`, `user_id`, `destination_id`, `created_at` |
+| `trips` | A user's trip plans | `id`, `user_id`, `title`, `start_date`, `end_date`, `notes`, `created_at` |
+| `trip_destinations` | Which destinations are in which trip | `id`, `trip_id`, `destination_id`, `sort_order` |
+| `profiles` | Per-user settings (name and theme) | `id`, `display_name`, `theme`, `created_at` |
+
+### How the app code is organized
+
+The screens never call Supabase directly. Data moves through three layers:
+
+1. **`api/`**: plain functions that run the Supabase queries (for example `fetchDestinations`, `addBucketItem`, `updateTrip`). Each one throws if Supabase returns an error.
+2. **`hooks/`**: TanStack Query hooks that wrap the API functions (for example `useDestinations`, `useBucketList`, `useCreateTrip`). They handle loading, errors, caching, and keeping lists up to date after a change.
+3. **Screens and components**: call the hooks and show the result.
+
+Saving or removing a bucket list item updates the screen right away (an optimistic update) and rolls back if Supabase returns an error. Every screen shares one query cache, so the Explore and Bucket List tabs always agree.
+
+### Shared types
+Shared models (`Destination`, `BucketItem`, `Trip`, `TripDestination`, `Profile`) are located in `types/`.
+
+## Advanced Feature: Pull to Refresh
+
+Users can pull down on a screen to reload its data from Supabase. All screens use one shared hook, `hooks/usePullToRefresh.tsx`, so the feature looks and behaves the same everywhere.
+
+### Where it works
+
+| Screen | What a pull refreshes |
+| --- | --- |
+| Explore | Destinations and the saved list |
+| Bucket list | Destinations and the saved list (also works when signed out) |
+| Plan | The trips list |
+| Profile | Re-checks the signed in session |
+| Destination details | That destination and the saved list |
+| Trip details | The trip, its destinations, and the destination details |
+
+Loading, error and "not found" states can also be pulled, so users can retry without a button. Forms (Sign in, Sign up, Create trip, Edit trip) do not use it, because a pull could interrupt someone who is typing.
+
+### How it works
+- Each screen calls `usePullToRefresh({ queryKeys })` with the data it shows and spreads the result onto its list: `<FlatList {...refreshProps} />` or `<ScrollView {...refreshProps} />`.
+- The hook refetches those TanStack Query keys. It also accepts an optional `onRefresh` function for extra work, which Profile uses to re-check the session.
+- The spinner uses the app's green accent color in both light and dark mode.
+- A second pull is ignored while a refresh is already running.
+- It works even when there is nothing to scroll (for example, a search with one result), because the lists use `flexGrow: 1` and iOS bounce is always on.
+- The Destination details error screen also keeps a visible **Try Again** button for people who cannot use the pull gesture.
+
+### Permissions
+Pull to refresh does not ask for any device permissions. Roovia does not request the camera, photos, location, contacts, microphone or notifications.
+
+The app only uses:
+- **Network access** to reach Supabase. This needs no prompt.
+- **On-device storage** (AsyncStorage) for the login session and the color mode. This needs no prompt.
+
+### Limitations
+- Pull to refresh does nothing in a web browser (`RefreshControl` only works on iOS and Android). A visible refresh button would be needed if the app ships on web.
+- If the phone is offline, the pull ends without new data and the screen keeps showing what it already had.
+
 ## Shared UI Components
- 
+
 - **Button:** A reusable button used for different actions in the app. It supports light and dark modes and keeps the same style across screens.
- - **DestinationCard:** Shows a destination's image, name, and basic information. It helps users explore destinations and open the Destination Details screen.
+- **DestinationCard:** Shows a destination's image, name, and basic information, with a heart button to save it. It helps users explore destinations and open the Destination Details screen.
+- **TripCard:** Shows a trip's title, dates, and destination names on the Plan tab.
+- **CategoryFilter:** The row of filter chips shared by the Explore and Bucket List screens.
+- **ResultsHeading:** The "All destinations / Showing N places" row under the filters.
+- **ScreenHeader:** The title and subtitle at the top of a screen.
 - **EmptyState:** Shows a message when there is no content to display, like an empty Bucket List or no search results.
 - **LoadingSkeleton:** Shows placeholder content while the app is loading information, so users know the content is coming.
 - **ErrorMessage:** Shows a message when something goes wrong and can give users an option to try again.
-
-## Shared State and Dummy Data
-
-The app uses shared TypeScript types and seeded destination data for development.
-
-- **Types:** Shared models (Destination, BucketItem, and Trip) are located in src/types/.
-- **Seed Data:** Sample destination data is stored in src/data/destinations.ts.
-- **Mock API:** Destination data is currently retrieved through mock API functions in src/data/destination-api.ts.
-- **Data Hooks:** TanStack Query hooks and query keys are located in src/hooks/ and are used by screens to access destination data.
-
-## Supabase Integration
-In Sprint 2, the mock API functions will be replaced with Supabase database queries. The shared types and query hooks will be reused where possible, allowing the app to retrieve real destination data from Supabase instead of the local seeded data without requiring major changes to the screens.
-
+- **FormField, FormErrorSummary and DatePicker:** The building blocks for the Sign in, Sign up, Create trip and Edit trip forms. They show errors next to each field and in a summary at the top.
+- **usePullToRefresh:** The shared hook behind the advanced feature above.
 
 ## Git Workflow
 
