@@ -77,6 +77,36 @@ So, the purpose of this app is to help travelers find trip ideas, save them to a
 
 ---
 
+## **User Stories**
+
+The following user stories describe the main features of Roovia from the user's perspective. These stories will be used for User Acceptance Testing (UAT)
+
+### Explore
+
+- **US-01:** As a user, I want to browse destinations and view their details so that I can discover new places to visit.
+- **US-02:** As a user, I want to search for destinations by name so that I can find a specific place.
+- **US-03:** As a user, I want to filter destinations by category so that I can find places that match my interests.
+
+### Profile
+
+- **US-04:** As a new user, I want to create an account so that I can save my travel information.
+- **US-05:** As a registered user, I want to sign in so that I can access my saved destinations and trips.
+- **US-06:** As a signed-in user, I want to sign out so that I can keep my account secure.
+- **US-07:** As a user, I want to switch between Light and Dark Mode so that I can use my preferred theme.
+
+### Bucket List
+
+- **US-08:** As a signed-in user, I want to save and view my favorite destinations so that I can remember places I want to visit.
+- **US-09:** As a signed-in user, I want to remove saved destinations so that I can keep my Bucket List updated.
+
+### Plan Trip
+
+- **US-10:** As a signed-in user, I want to create and view my trips so that I can organize my travel plans.
+- **US-11:** As a signed-in user, I want to edit my trips so that I can update my travel plans.
+- **US-12:** As a signed-in user, I want to add saved destinations to my trips so that I can organize the places I want to visit.
+
+
+
 ## Week-by-Week Plan
 
 ### Week 1: Planning and Setup (Sprint 0) — Nov 3–10
