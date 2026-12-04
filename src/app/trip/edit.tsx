@@ -180,7 +180,7 @@ export default function EditTripPage() {
           tripId: id,
         });
       }
-      router.replace({
+      router.dismissTo({
         pathname: "/trip/[id]",
         params: { id: id },
       });
