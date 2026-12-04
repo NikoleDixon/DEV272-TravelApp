@@ -36,7 +36,7 @@ Please complete the following tasks in any order you prefer. Use the app as you 
 
 - Discover a destination and learn more about it.
 - Find a specific destination by its name.
-- Find destinations that match your interests, such as beaches or mountains.
+- Find destinations that match your interests, such as beaches, cities or nature.
 - Create an account.
 - Save two destinations you would like to visit and find them again.
 - Remove one of your saved destinations.
