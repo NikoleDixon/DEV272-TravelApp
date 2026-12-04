@@ -50,6 +50,9 @@ function TripCardItem({ trip }: { trip: Trip }) {
 
     return destination?.name ?? "Unknown destination";
   });
+  const firstDestination = destinations.find(
+    (destination) => destination.id === tripDestinations[0]?.destination_id,
+  );
 
   return (
     <TripCard
@@ -57,6 +60,7 @@ function TripCardItem({ trip }: { trip: Trip }) {
       startDate={trip.start_date}
       endDate={trip.end_date}
       destinationNames={destinationNames}
+      imageUrl={firstDestination?.image_url}
       onPress={() =>
         router.push({
           pathname: "/trip/[id]",
