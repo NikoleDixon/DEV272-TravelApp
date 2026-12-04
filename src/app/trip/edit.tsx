@@ -211,7 +211,11 @@ export default function EditTripPage() {
           <Ionicons name="chevron-back" size={26} color={theme.mainText} />
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={styles.formContainer}>
+      <ScrollView 
+        contentContainerStyle={styles.formContainer}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <ScreenHeader title="Edit Trip" subtitle="Required fields *" />
         {message && (
           <FormErrorSummary title="Trip partially saved" message={message} />
