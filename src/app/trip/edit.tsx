@@ -211,7 +211,7 @@ export default function EditTripPage() {
           <Ionicons name="chevron-back" size={26} color={theme.mainText} />
         </Pressable>
       </View>
-      <ScrollView 
+      <ScrollView
         contentContainerStyle={styles.formContainer}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
