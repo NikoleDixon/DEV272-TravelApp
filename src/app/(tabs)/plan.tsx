@@ -232,7 +232,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     minHeight: 48,
     justifyContent: "center",
-    marginTop: spacing.lg,
   },
   exploreLinkText: {
     fontSize: fontSize.body,
