@@ -158,7 +158,7 @@ export default function DestinationDetails({ destination }: Props) {
         />
 
         <Button
-          title={`Plan a Trip with ${destination.name}`}
+          title={`Plan a Trip to ${destination.name}`}
           onPress={() => {}}
         />
       </View>
