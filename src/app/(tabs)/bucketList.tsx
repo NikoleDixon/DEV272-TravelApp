@@ -342,9 +342,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: fontSize.sectionTitle,
     fontWeight: "600",
     textAlign: "center",
+    fontFamily: fontFamily.title,
   },
   emptyMessage: {
     fontSize: 14,
