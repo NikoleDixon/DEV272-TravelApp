@@ -91,7 +91,7 @@ export default function ProfileScreen() {
       {/* Screen header */}
       <ScreenHeader
         title="Profile"
-        subtitle={isSignedIn ? "Roovia" : "You are browsing as a guest"}
+        subtitle={isSignedIn ? "" : "You are browsing as a guest"}
       />
 
       {isSignedIn ? (
