@@ -14,7 +14,7 @@ import ErrorMessage from "../../components/ErrorMessage";
 import LoadingSkeleton from "../../components/LoadingSkeleton";
 import { categories, getCategoryLabel } from "../../constants/categories";
 import { useColorMode } from "../../context/ColorMode";
-import { colors } from "../../design/themes";
+import { colors, fontFamily, fontSize } from "../../design/themes";
 import { useBucketList } from "../../hooks/useBucketList";
 import { useDestinations } from "../../hooks/useDestinations";
 import { usePullToRefresh } from "../../hooks/usePullToRefresh";
@@ -277,9 +277,10 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   title: {
-    fontSize: 28,
     fontWeight: "bold",
     marginBottom: 8,
+    fontSize: fontSize.screenTitle,
+    fontFamily: fontFamily.title,
   },
   subtitle: {
     fontSize: 18,
@@ -318,6 +319,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 28,
     fontWeight: "bold",
+    fontFamily: fontFamily.title,
   },
   resultsCount: {
     fontSize: 14,
