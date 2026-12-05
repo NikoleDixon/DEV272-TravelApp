@@ -107,7 +107,7 @@ export default function PlanScreen() {
 
       {!isSignedIn && (
         <View style={styles.guestContainer}>
-          <View>
+          <View style={{ flex: 1, justifyContent: "center" }}>
             <EmptyState
               title="Sign in to plan trips"
               message="Create trips for the places you want to visit. You need an account to save them."
