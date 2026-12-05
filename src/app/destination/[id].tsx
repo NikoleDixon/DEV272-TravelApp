@@ -8,11 +8,11 @@ import { useDestination } from "@/hooks/useDestination";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function DestinationPage() {
-  const { colorMode, setColorMode } = useColorMode();
+  const { colorMode } = useColorMode();
   const theme = colors[colorMode];
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -84,12 +84,6 @@ export default function DestinationPage() {
         </Pressable>
       </View>
       <DestinationDetails destination={destination} />
-      <Button
-        title="Change Color Mode"
-        onPress={() =>
-          setColorMode(colorMode === "lightMode" ? "darkMode" : "lightMode")
-        }
-      />
     </View>
   );
 }
