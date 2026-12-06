@@ -80,27 +80,41 @@ Please complete the following tasks in any order you prefer. Use the app as you 
 
 ### Tester 2 — Results
 
-- **Tester:** 
-- **Observer:**
-- **Date:**
-- **Device:**
+- **Tester:** Jaqueline's Sister Carmen
+- **Observer:** Jaqueline Navarro
+- **Date:** 12/04/2026 8:00 am
+- **Device:** Android Motorola G
 
 - **Free Exploration Observations:**
 
 | User Story | Result | Observations | Issues |
 |---|---|---|---|
-| US-01 | Pending | | — |
-| US-02 | Pending | | — |
-| US-03 | Pending | | — |
-| US-04 | Pending | | — |
-| US-05 | Pending | | — |
-| US-06 | Pending | | — |
-| US-07 | Pending | | — |
-| US-08 | Pending | | — |
-| US-09 | Pending | | — |
-| US-10 | Pending | | — |
-| US-11 | Pending | | — |
-| US-12 | Pending | | — |
+| US-01 | 🟢 Passed | Was able to explore destinations and view their details. Suggested adding more destinations, more detailed descriptions, additional pictures, and links with suggestions for things to do at each destination. | 🟣 1. Add more destinations.<br>🟣 2. Provide more detailed destination descriptions.<br>🟣 3. Include more pictures and links to suggested activities. |
+| US-02 | 🟢 Passed | The search bar worked as expected. However, the keyboard did not disappear after manually typing a destination. | 🟠 1. The keyboard does not automatically dismiss after searching. |
+| US-03 | 🟢 Passed | Completed the destination filtering task. | No issues reported. |
+| US-04 | 🟢 Passed | Successfully completed the sign-up task. Wanted to see her password because she was not sure if she had typed it correctly. Also suggested adding email verification. | 🟠 1. No option to show or hide the password.<br>🟣 2. Add email verification. |
+| US-05 | 🟢 Passed | Successfully completed the task of saving destinations. | No issues reported. |
+| US-06 | 🟢 Passed | Successfully completed the task of removing saved destinations. | No issues reported. |
+| US-07 | 🟢 Passed | Was able to create a trip. Suggested receiving notifications showing how many days are left before the trip. | 🟣 1. Add trip countdown notifications. |
+| US-08 | 🔴 Failed | Expected destinations saved in the Bucket List to appear first when planning a trip. Forgot to click the Add button because she assumed that selecting a destination would automatically add it to the trip. She thought the Add button meant that she could continue adding more destinations. | 🟠 1. Display saved destinations first.<br>🟠 2. Automatically add destinations when selected or improve the Add button functionality. |
+| US-09 | 🔴 Failed | Was able to complete the task but noticed that the cover image on the Trip Details screen was misaligned. Also noticed that there was no option to delete an entire trip. | 🔵 1. Trip Details cover image is misaligned.<br>🟠 2. No Delete Trip button. |
+| US-10 | 🟢 Passed | Was able to switch between Light and Dark Mode. Preferred Light Mode because the information was easier to understand. Mentioned that most elements in Dark Mode looked too similar, making them difficult to distinguish. | 🔵 1. Improve the visual distinction between elements in Dark Mode. |
+| US-11 | 🟢 Passed | Hesitated for a moment and tapped the settings icon displayed by Expo Go. However, she was able to sign out successfully.| No issues reported |
+| US-12 | 🟢 Passed | Was able to sign back into her account without any issues.| No issues reported |
+
+## User Feedback
+
+The tester suggested several improvements that could make the app more useful when planning a trip:
+
+- Add more destinations to explore.
+- Provide more detailed descriptions and additional pictures of each destination.
+- Include recommendations for restaurants, local attractions, and activities based on the destinations added to a trip.
+- Include links to external services such as Yelp or Google Maps.
+- Send notifications reminding users how many days are left before their trip.
+- Improve Dark Mode to make different elements easier to distinguish.
+- Make the process of adding destinations to a trip more intuitive.
+- The tester briefly confused the Expo Go settings icon with an app control. This was related to the testing environment and not to Roovia's functionality.
+
 
 ### Tester 3 — Results
 
