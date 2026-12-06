@@ -1,26 +1,26 @@
 // Plan Page: This is the page that will provide the details of a plan the user already has.
+import { Button } from "@/components/Button";
+import EmptyState from "@/components/EmptyState";
+import ErrorMessage from "@/components/ErrorMessage";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
+import TripDestinationCard from "@/components/TripDestinationCard";
 import { useColorMode } from "@/context/ColorMode";
-import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
+import { useDestinations } from "@/hooks/useDestinations";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { useTrip } from "@/hooks/useTrip";
+import { useTripDestinations } from "@/hooks/useTripDestinations";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  Image,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import TripDestinationCard from "@/components/TripDestinationCard";
-import { useTrip } from "@/hooks/useTrip";
-import { useTripDestinations } from "@/hooks/useTripDestinations";
-import { useDestinations } from "@/hooks/useDestinations";
-import { Button } from "@/components/Button";
-import LoadingSkeleton from "@/components/LoadingSkeleton";
-import ErrorMessage from "@/components/ErrorMessage";
-import EmptyState from "@/components/EmptyState";
 
 export default function PlanPage() {
   const { colorMode } = useColorMode();
@@ -223,8 +223,6 @@ const styles = StyleSheet.create({
   },
   topBar: {
     height: 220,
-    paddingHorizontal: 16,
-    paddingTop: 16,
     alignItems: "flex-start",
   },
   backButton: {
@@ -234,6 +232,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
+    marginTop: 16,
+    marginLeft: 16,
   },
   content: {
     padding: spacing.xl,
@@ -288,8 +288,6 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     left: 0,
-    right: 0,
-    bottom: 0,
     width: "100%",
     height: "100%",
   },
