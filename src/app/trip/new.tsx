@@ -1,22 +1,22 @@
 // New Plan Page: This is the page a user will add a new plan for travel.
 import { Button } from "@/components/Button";
 import DatePicker from "@/components/DatePicker";
+import ErrorMessage from "@/components/ErrorMessage";
 import FormErrorSummary from "@/components/FormErrorSummary";
 import FormField from "@/components/FormField";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import ScreenHeader from "@/components/ScreenHeader";
+import { useAuth } from "@/context/AuthContext";
 import { useColorMode } from "@/context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
+import { useAddDestinationToTrip } from "@/hooks/useAddDestinationToTrip";
+import { useCreateTrip } from "@/hooks/useCreateTrip";
+import { useDestinations } from "@/hooks/useDestinations";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, Stack } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useDestinations } from "@/hooks/useDestinations";
-import LoadingSkeleton from "@/components/LoadingSkeleton";
-import ErrorMessage from "@/components/ErrorMessage";
-import { useAuth } from "@/context/AuthContext";
-import { useCreateTrip } from "@/hooks/useCreateTrip";
-import { useAddDestinationToTrip } from "@/hooks/useAddDestinationToTrip";
 
 type FieldErrors = {
   title?: string;
@@ -27,6 +27,9 @@ type FieldErrors = {
 };
 
 export default function NewPlanPage() {
+  const { destinationId } = useLocalSearchParams<{
+    destinationId?: string;
+  }>();
   const { colorMode } = useColorMode();
   const theme = colors[colorMode];
   const insets = useSafeAreaInsets();
@@ -38,7 +41,7 @@ export default function NewPlanPage() {
   const [endDate, setEndDate] = useState("");
   const [notes, setNotes] = useState("");
   const [selectedDestinations, setSelectedDestinations] = useState<string[]>(
-    [],
+    destinationId ? [destinationId] : [],
   );
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSaving, setIsSaving] = useState(false);
@@ -154,7 +157,13 @@ export default function NewPlanPage() {
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.topBar}>
         <Pressable
-          onPress={() => router.back()}
+          onPress={() => {
+            if (destinationId) {
+              router.replace("/(tabs)/plan");
+            } else {
+              router.back();
+            }
+          }}
           hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel="Go back"
