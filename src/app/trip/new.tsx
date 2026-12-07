@@ -46,6 +46,7 @@ export default function NewPlanPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const [serverError, setServerError] = useState("");
+  const today = new Date().toLocaleDateString("en-CA");
   const {
     data: destinations = [],
     isLoading,
@@ -82,6 +83,8 @@ export default function NewPlanPage() {
     }
     if (startDate === "") {
       errors.startDate = "Enter a start date.";
+    } else if (startDate < today) {
+      errors.startDate = "Start date cannot be in the past.";
     }
     if (endDate === "") {
       errors.endDate = "Enter a end date.";
@@ -202,12 +205,14 @@ export default function NewPlanPage() {
           value={startDate}
           onChange={setStartDate}
           error={fieldErrors.startDate}
+          minDate={today}
         />
         <DatePicker
           label="End Date *"
           value={endDate}
           onChange={setEndDate}
           error={fieldErrors.endDate}
+          minDate={today}
         />
         <View style={{ marginBottom: spacing.lg }}>
           <Text

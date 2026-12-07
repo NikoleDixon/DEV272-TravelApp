@@ -10,8 +10,15 @@ type Props = {
   value: string;
   onChange: (date: string) => void;
   error?: string;
+  minDate?: string;
 };
-export default function DatePicker({ label, value, onChange, error }: Props) {
+export default function DatePicker({
+  label,
+  value,
+  onChange,
+  error,
+  minDate,
+}: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const { colorMode } = useColorMode();
   const theme = colors[colorMode];
@@ -57,6 +64,7 @@ export default function DatePicker({ label, value, onChange, error }: Props) {
 
       {isOpen && (
         <Calendar
+          minDate={minDate}
           onDayPress={(day) => {
             onChange(day.dateString);
             setIsOpen(false);
