@@ -80,48 +80,65 @@ Please complete the following tasks in any order you prefer. Use the app as you 
 
 ### Tester 2 — Results
 
-- **Tester:** 
-- **Observer:**
-- **Date:**
-- **Device:**
+- **Tester:** Jaqueline's Sister Carmen
+- **Observer:** Jaqueline Navarro
+- **Date:** 12/04/2026 8:00 am
+- **Device:** Android Motorola G
 
 - **Free Exploration Observations:**
 
 | User Story | Result | Observations | Issues |
 |---|---|---|---|
-| US-01 | Pending | | — |
-| US-02 | Pending | | — |
-| US-03 | Pending | | — |
-| US-04 | Pending | | — |
-| US-05 | Pending | | — |
-| US-06 | Pending | | — |
-| US-07 | Pending | | — |
-| US-08 | Pending | | — |
-| US-09 | Pending | | — |
-| US-10 | Pending | | — |
-| US-11 | Pending | | — |
-| US-12 | Pending | | — |
+| US-01 | 🟢 Passed | Was able to explore destinations and view their details. Suggested adding more destinations, more detailed descriptions, additional pictures, and links with suggestions for things to do at each destination. | 🟣 1. Add more destinations.<br>🟣 2. Provide more detailed destination descriptions.<br>🟣 3. Include more pictures and links to suggested activities. |
+| US-02 | 🟢 Passed | The search bar worked as expected. However, the keyboard did not disappear after manually typing a destination. | 🟠 1. The keyboard does not automatically dismiss after searching. |
+| US-03 | 🟢 Passed | Completed the destination filtering task. | No issues reported. |
+| US-04 | 🟢 Passed | Successfully completed the sign-up task. Wanted to see her password because she was not sure if she had typed it correctly. Also suggested adding email verification. | 🟠 1. No option to show or hide the password.<br>🟣 2. Add email verification. |
+| US-05 | 🟢 Passed | Successfully completed the task of saving destinations. | No issues reported. |
+| US-06 | 🟢 Passed | Successfully completed the task of removing saved destinations. | No issues reported. |
+| US-07 | 🟢 Passed | Was able to create a trip. Suggested receiving notifications showing how many days are left before the trip. | 🟣 1. Add trip countdown notifications. |
+| US-08 | 🔴 Failed | Expected destinations saved in the Bucket List to appear first when planning a trip. Forgot to click the Add button because she assumed that selecting a destination would automatically add it to the trip. She thought the Add button meant that she could continue adding more destinations. | 🟠 1. Display saved destinations first.<br>🟠 2. Automatically add destinations when selected or improve the Add button functionality. |
+| US-09 | 🔴 Failed | Was able to complete the task but noticed that the cover image on the Trip Details screen was misaligned. Also noticed that there was no option to delete an entire trip. | 🔵 1. Trip Details cover image is misaligned.<br>🟠 2. No Delete Trip button. |
+| US-10 | 🟢 Passed | Was able to switch between Light and Dark Mode. Preferred Light Mode because the information was easier to understand. Mentioned that most elements in Dark Mode looked too similar, making them difficult to distinguish. | 🔵 1. Improve the visual distinction between elements in Dark Mode. |
+| US-11 | 🟢 Passed | Hesitated for a moment and tapped the settings icon displayed by Expo Go. However, she was able to sign out successfully.| No issues reported |
+| US-12 | 🟢 Passed | Was able to sign back into her account without any issues.| No issues reported |
+
+## User Feedback
+
+The tester suggested several improvements that could make the app more useful when planning a trip:
+
+- Add more destinations to explore.
+- Provide more detailed descriptions and additional pictures of each destination.
+- Include recommendations for restaurants, local attractions, and activities based on the destinations added to a trip.
+- Include links to external services such as Yelp or Google Maps.
+- Send notifications reminding users how many days are left before their trip.
+- Improve Dark Mode to make different elements easier to distinguish.
+- Make the process of adding destinations to a trip more intuitive.
+- The tester briefly confused the Expo Go settings icon with an app control. This was related to the testing environment and not to Roovia's functionality.
+
 
 ### Tester 3 — Results
 
-- **Tester:** 
-- **Observer:**
-- **Date:**
-- **Device:**
+- **Tester:** Damaris (cousin)
+- **Observer:** Liz
+- **Date:** December 5th, 2026
+- **Device:** iPhone 15 Simulator on computer
 
 - **Free Exploration Observations:**
 
 | User Story | Result | Observations | Issues |
 |---|---|---|---|
-| US-01 | Pending | | — |
-| US-02 | Pending | | — |
-| US-03 | Pending | | — |
-| US-04 | Pending | | — |
-| US-05 | Pending | | — |
-| US-06 | Pending | | — |
-| US-07 | Pending | | — |
-| US-08 | Pending | | — |
-| US-09 | Pending | | — |
-| US-10 | Pending | | — |
-| US-11 | Pending | | — |
-| US-12 | Pending | | — |
+| US-01 | 🟢 Passed | Scrolled through Explore, clicked on a destination, and read its information. While viewing the details, she clicked "Plan a Trip to" but changed her mind. When she clicked Back, it took her to the Plan tab instead of back to the destination details. | 🟠 1. Make the Back button return users to the destination details page if they decide not to plan a trip.<br>🟣 2. Add more destinations for users to explore. |
+| US-02 | 🟢 Passed | Searched for Puerto Rico, but nothing came up because it isn't in our database. Then searched for Mexico, and Cancun appeared. She clicked on Cancun, read the information, and went back. She asked how she could find a city experience in Mexico instead of just a beach destination. | 🟣 1. Add more destinations with different types of experiences within the same country. |
+| US-03 | 🟢 Passed | Clicked through all the available categories, and each one loaded the destinations and their information correctly. | No issues reported. |
+| US-04 | 🟢 Passed | Went to the Profile tab and selected Sign In. Made a typo when entering her password confirmation and got an error saying the passwords didn't match. She liked that the message explained what was wrong. Fixed it and successfully created her account. | No issues reported. |
+| US-05 | 🟢 Passed | Saved several destinations by clicking the heart icon then went to the Bucket List tab and found all her saved destinations. | No issues reported. |
+| US-06 | 🟢 Passed | Went to Bucket List and looked for a way to remove a destination directly from the list but couldn't find one. She opened a destination and found the Remove button on its details page. Removed it and went back to Bucket List, and it no longer appeared. | 🟠 1. Add a remove button directly to the Bucket List page so users don't have to open each destination to remove it. |
+| US-07 | 🟢 Passed | Went to the Plan tab, clicked Create a Trip, and filled out the information. Got an error saying she needed to add at least one destination. She was confused at first because she had already selected one, but then realized she also had to click Add. After that, she was able to create the trip. She suggested being able to leave dates empty if someone isn't sure when they want to travel. She also suggested having separate sections for activities, food places, and other plans instead of putting everything in Notes. | 🟣 1. Allow users to create trips without dates if they aren't sure when they want to travel yet.<br>🟣 2. Add separate sections for activities, food places, and other plans to keep everything more organized. |
+| US-08 | 🟢 Passed | Opened a created trip, selected a destination, and remembered to click Add from her previous experience. Clicked Save Changes and saw the destination appear in the trip details. | No issues reported. |
+| US-09 | 🟢 Passed | Opened a created trip, clicked Edit, and added some information. Clicked Save Changes and saw the updated information displayed in the trip. | No issues reported. |
+| US-10 | 🟢 Passed | Looked through the tabs at first to find the theme setting, then found it in Profile. Didn't really like Dark Mode because she thought it was too green. Said a lighter color scheme like Light Mode would look better. She also suggested making button containers a different color from the background so they stand out more. | 🟠 1. Change the Dark Mode colors because the green tones were not very appealing.<br>🟠 2. Make button containers a different color from the background so they are easier to see. |
+| US-11 | 🟢 Passed | Signed out of her account without any issues. | No issues reported. |
+| US-12 | 🟢 Passed | Signed back into her account to see if it remembered her account. She was able to log in successfully. | No issues reported. |
+
+## Notes
+Damaris focused more on navigating through the app and didnt really pay attention to things like fonts or styling.

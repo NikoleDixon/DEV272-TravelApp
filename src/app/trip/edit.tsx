@@ -1,25 +1,25 @@
 //Edit a trip that was already saved.
 import { Button } from "@/components/Button";
 import DatePicker from "@/components/DatePicker";
+import ErrorMessage from "@/components/ErrorMessage";
 import FormErrorSummary from "@/components/FormErrorSummary";
 import FormField from "@/components/FormField";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import ScreenHeader from "@/components/ScreenHeader";
+import { useAuth } from "@/context/AuthContext";
 import { useColorMode } from "@/context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
+import { useAddDestinationToTrip } from "@/hooks/useAddDestinationToTrip";
+import { useDestinations } from "@/hooks/useDestinations";
+import { useRemoveDestinationFromTrip } from "@/hooks/useRemoveDestinationFromTrip";
+import { useTrip } from "@/hooks/useTrip";
+import { useTripDestinations } from "@/hooks/useTripDestinations";
+import { useUpdateTrip } from "@/hooks/useUpdateTrip";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useDestinations } from "@/hooks/useDestinations";
-import LoadingSkeleton from "@/components/LoadingSkeleton";
-import ErrorMessage from "@/components/ErrorMessage";
-import { useTripDestinations } from "@/hooks/useTripDestinations";
-import { useAuth } from "@/context/AuthContext";
-import { useUpdateTrip } from "@/hooks/useUpdateTrip";
-import { useRemoveDestinationFromTrip } from "@/hooks/useRemoveDestinationFromTrip";
-import { useTrip } from "@/hooks/useTrip";
-import { useAddDestinationToTrip } from "@/hooks/useAddDestinationToTrip";
 
 type FieldErrors = {
   title?: string;
@@ -65,6 +65,7 @@ export default function EditTripPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const [serverError, setServerError] = useState("");
+  const today = new Date().toLocaleDateString("en-CA");
   const {
     data: destinations = [],
     isLoading,
@@ -116,6 +117,8 @@ export default function EditTripPage() {
     }
     if (startDate === "") {
       errors.startDate = "Enter a start date.";
+    } else if (startDate < today) {
+      errors.startDate = "Start date cannot be in the past.";
     }
     if (endDate === "") {
       errors.endDate = "Enter a end date.";
@@ -276,12 +279,14 @@ export default function EditTripPage() {
                 value={startDate}
                 onChange={setStartDate}
                 error={fieldErrors.startDate}
+                minDate={today}
               />
               <DatePicker
                 label="End Date *"
                 value={endDate}
                 onChange={setEndDate}
                 error={fieldErrors.endDate}
+                minDate={today}
               />
               <View style={{ marginBottom: spacing.lg }}>
                 <Text

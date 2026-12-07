@@ -114,6 +114,7 @@ export default function PlanPage() {
             <Image
               source={{ uri: firstDestination.image_url }}
               style={styles.coverImage}
+              resizeMode="cover"
               accessible={false}
             />
           )}
@@ -285,8 +286,6 @@ const styles = StyleSheet.create({
   },
   topBar: {
     height: 220,
-    paddingHorizontal: 16,
-    paddingTop: 16,
     alignItems: "flex-start",
   },
   backButton: {
@@ -296,6 +295,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
+    marginTop: 16,
+    marginLeft: 16,
   },
   content: {
     padding: spacing.xl,
