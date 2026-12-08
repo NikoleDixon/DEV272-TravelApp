@@ -18,7 +18,14 @@ import { useUpdateTrip } from "@/hooks/useUpdateTrip";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type FieldErrors = {
@@ -126,7 +133,7 @@ export default function EditTripPage() {
     }
     return errors;
   };
-  const handleEditTrip = async () => {
+  const handleEditTrip = async (confirmed = false) => {
     if (
       isSaving ||
       !tripLoaded ||
@@ -143,6 +150,25 @@ export default function EditTripPage() {
     if (Object.keys(errors).length > 0) return;
 
     if (!user || !id || !tripDestinations || isTripDestinationsError) return;
+    const tripDays = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
+
+    if (tripDays > 62 && !confirmed) {
+      Alert.alert(
+        "Long trip",
+        `Your trip is ${tripDays} days long. Are you sure you want to save it?`,
+        [
+          {
+            text: "Go back",
+            style: "cancel",
+          },
+          {
+            text: "Save",
+            onPress: () => handleEditTrip(true),
+          },
+        ],
+      );
+      return;
+    }
     const destinationsToRemove = tripDestinations.filter(
       (destination) =>
         !selectedDestinations.includes(destination.destination_id),
@@ -497,7 +523,7 @@ export default function EditTripPage() {
               <View style={{ marginTop: spacing.lg }}>
                 <Button
                   title={isSaving ? "Saving changes..." : "Save changes"}
-                  onPress={handleEditTrip}
+                  onPress={() => handleEditTrip()}
                   disabled={
                     isSaving ||
                     isLoadingTrip ||
