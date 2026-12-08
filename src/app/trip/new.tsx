@@ -15,7 +15,14 @@ import { useDestinations } from "@/hooks/useDestinations";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type FieldErrors = {
@@ -92,7 +99,7 @@ export default function NewPlanPage() {
     }
     return errors;
   };
-  const handleCreateTrip = async () => {
+  const handleCreateTrip = async (confirmed = false) => {
     if (isSaving) return;
     const errors = validate();
     setFieldErrors(errors);
@@ -101,6 +108,25 @@ export default function NewPlanPage() {
     if (Object.keys(errors).length > 0) return;
     if (!user) {
       setServerError("You must sign in to create a trip.");
+      return;
+    }
+
+    const tripDays = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
+    if (tripDays > 62 && !confirmed) {
+      Alert.alert(
+        "Long trip",
+        `Your trip is ${tripDays} days long, are you sure is this right?`,
+        [
+          {
+            text: "Go back",
+            style: "cancel",
+          },
+          {
+            text: "Save",
+            onPress: () => handleCreateTrip(true),
+          },
+        ],
+      );
       return;
     }
 
@@ -421,7 +447,7 @@ export default function NewPlanPage() {
         <View style={{ marginTop: spacing.lg }}>
           <Button
             title={isSaving ? "Creating trip..." : "Create trip"}
-            onPress={handleCreateTrip}
+            onPress={() => handleCreateTrip()}
             disabled={isSaving}
           />
         </View>
