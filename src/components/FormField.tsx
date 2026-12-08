@@ -1,6 +1,7 @@
 import { useColorMode } from "@/context/ColorMode";
 import { colors, fontSize, spacing } from "@/design/themes";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { ReactNode } from "react";
 import {
   StyleSheet,
   Text,
@@ -13,12 +14,14 @@ type FormFieldProps = TextInputProps & {
   label: string;
   hint?: string; // small helper text under the label, e.g. "At least 6 characters"
   error?: string; // when set, the field turns red and shows the message below
+  rightIcon?: ReactNode; // optional button on the right side of the box
 };
 
 export default function FormField({
   label,
   hint,
   error,
+  rightIcon,
   ...inputProps
 }: FormFieldProps) {
   const { colorMode } = useColorMode();
@@ -34,20 +37,25 @@ export default function FormField({
         </Text>
       )}
 
-      <TextInput
-        {...inputProps}
-        accessibilityLabel={label}
-        placeholderTextColor={theme.secondaryText}
+      {/* The box: text input on the left, optional icon on the right */}
+      <View
         style={[
-          styles.input,
+          styles.inputBox,
           {
             backgroundColor: theme.elementBackground,
-            color: theme.mainText,
             borderColor: hasError ? theme.errorTextColor : theme.inputBorder,
             borderWidth: hasError ? 2 : 1,
           },
         ]}
-      />
+      >
+        <TextInput
+          {...inputProps}
+          accessibilityLabel={label}
+          placeholderTextColor={theme.secondaryText}
+          style={[styles.input, { color: theme.mainText }]}
+        />
+        {rightIcon}
+      </View>
 
       {hasError && (
         <View style={styles.errorRow} accessibilityLiveRegion="polite">
@@ -78,9 +86,14 @@ const styles = StyleSheet.create({
     fontSize: fontSize.caption,
     marginBottom: spacing.sm,
   },
-  input: {
-    minHeight: 48,
+  inputBox: {
+    flexDirection: "row",
+    alignItems: "center",
     borderRadius: 12,
+  },
+  input: {
+    flex: 1, // take all the space the icon does not use
+    minHeight: 48,
     paddingHorizontal: spacing.md,
     fontSize: fontSize.label,
   },
