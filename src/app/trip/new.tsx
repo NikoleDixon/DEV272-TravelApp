@@ -22,6 +22,7 @@ import {
   Text,
   View,
   TextInput,
+  Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -390,6 +391,7 @@ export default function NewPlanPage() {
                 }}
               >
                 <TextInput
+                  autoFocus={true}
                   value={searchText}
                   onChangeText={setSearchText}
                   placeholder="Search destinations..."
