@@ -148,8 +148,6 @@ export default function DestinationDetails({ destination }: Props) {
         style={{
           marginTop: spacing.lg,
           gap: spacing.md,
-          width: "85%",
-          alignSelf: "center",
         }}
       >
         <Button
