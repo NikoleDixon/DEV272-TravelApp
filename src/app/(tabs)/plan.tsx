@@ -26,26 +26,50 @@ import {
 
 function TripCardItem({ trip }: { trip: Trip }) {
   const {
-    data: tripDestinations = [],
+    data: tripDestinationsData,
     isLoading: tripsLoading,
     isError: tripsError,
+    isPending: tripsPending,
+    fetchStatus: tripsFetchStatus,
   } = useTripDestinations(trip.id);
 
   const {
-    data: destinations = [],
+    data: destinationsData,
     isLoading: destinationsLoading,
     isError: destinationsError,
+    isPending: destinationsPending,
+    fetchStatus: destinationsFetchStatus,
   } = useDestinations();
+
+  const tripDestinations = tripDestinationsData ?? [];
+  const destinations = destinationsData ?? [];
+
+  // Offline with nothing cached: the query is paused, not failed.
+  const isOfflineNoData =
+    (tripsPending && tripsFetchStatus === "paused") ||
+    (destinationsPending && destinationsFetchStatus === "paused");
+
+  // A failed refresh should not hide data we already have cached.
+  const hasLoadError =
+    (tripsError && !tripDestinationsData) ||
+    (destinationsError && !destinationsData) ||
+    isOfflineNoData;
 
   if (tripsLoading || destinationsLoading) {
     return <LoadingSkeleton />;
   }
 
-  if (tripsError || destinationsError) {
+  if (hasLoadError) {
     return (
       <ErrorMessage
-        title="Unable to load destinations"
-        message="Something went wrong."
+        title={
+          isOfflineNoData ? "You're offline" : "Unable to load destinations"
+        }
+        message={
+          isOfflineNoData
+            ? "Connect to the internet to see this trip's destinations."
+            : "Something went wrong."
+        }
       />
     );
   }
@@ -102,7 +126,24 @@ export default function PlanScreen() {
 
   const { user, isSignedIn, loading: authLoading } = useAuth();
 
-  const { data: trips = [], isLoading, isError, refetch } = useTrips(user?.id);
+  const {
+    data: tripsData,
+    isLoading,
+    isError,
+    isPending,
+    fetchStatus,
+    refetch,
+  } = useTrips(user?.id);
+
+  const trips = tripsData ?? [];
+
+  // Offline with nothing cached: the query is paused, not failed, so
+  // isError stays false and isLoading is false. (A query that is switched
+  // off while signed out has fetchStatus "idle", so it is not caught here.)
+  const isOfflineNoData = isPending && fetchStatus === "paused";
+
+  // A failed refresh should not hide trips we already have cached.
+  const hasLoadError = (isError && !tripsData) || isOfflineNoData;
 
   // Shared pull-to-refresh hook
   const { refreshProps } = usePullToRefresh({
@@ -182,15 +223,19 @@ export default function PlanScreen() {
         </View>
       )}
 
-      {isSignedIn && !isLoading && isError && (
+      {isSignedIn && !isLoading && hasLoadError && (
         <ErrorMessage
-          title="Unable to load trips"
-          message="Something went wrong. Please try again."
+          title={isOfflineNoData ? "You're offline" : "Unable to load trips"}
+          message={
+            isOfflineNoData
+              ? "Connect to the internet to see your trips."
+              : "Something went wrong. Please try again."
+          }
           onRetry={() => refetch()}
         />
       )}
 
-      {isSignedIn && !isLoading && !isError && trips.length === 0 && (
+      {isSignedIn && !isLoading && !hasLoadError && trips.length === 0 && (
         <EmptyState
           title="No trips yet"
           message="Create your first trip and add the places you want to visit."
@@ -216,7 +261,7 @@ export default function PlanScreen() {
         />
       )}
 
-      {isSignedIn && !isLoading && !isError && trips.length > 0 && (
+      {isSignedIn && !isLoading && !hasLoadError && trips.length > 0 && (
         <View style={styles.tripsContainer}>
           <Button
             title="+ Create trip"

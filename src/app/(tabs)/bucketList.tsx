@@ -47,6 +47,8 @@ export default function BucketList() {
     data,
     isLoading,
     isError,
+    isPending,
+    fetchStatus,
     refetch: refetchDestinations,
   } = useDestinations();
 
@@ -56,9 +58,20 @@ export default function BucketList() {
     isSignedIn,
     loading: savedLoading,
     isError: savedError,
+    savedOfflineNoData,
     refetch: refetchSavedItems,
     toggleSave,
   } = useBucketList();
+
+  // Offline with nothing cached: the query is paused, not failed, so
+  // isError stays false and isLoading is false. Catch it here so we show
+  // a readable message instead of an empty list. Covers both the
+  // destinations and the saved items.
+  const isOfflineNoData =
+    (isPending && fetchStatus === "paused") || savedOfflineNoData;
+
+  // A failed refresh should not hide data we already have cached.
+  const hasLoadError = (isError && !data) || savedError || isOfflineNoData;
 
   // Pull to refresh: reloads destinations and the saved list.
   // Must stay above the early returns below (hooks can't run after a return).
@@ -115,9 +128,10 @@ export default function BucketList() {
     );
   }
 
-  // Show an error message if destinations fail to load.
+  // Show an error message if destinations fail to load, or if we are
+  // offline with nothing saved on the device.
   // It is a ScrollView so the user can pull down to try again.
-  if (isError || savedError) {
+  if (hasLoadError) {
     return (
       <ScrollView
         {...refreshProps}
@@ -129,8 +143,14 @@ export default function BucketList() {
         </Text>
 
         <ErrorMessage
-          title="Unable to load destinations"
-          message="Please try again later or pull down to try again."
+          title={
+            isOfflineNoData ? "You're offline" : "Unable to load destinations"
+          }
+          message={
+            isOfflineNoData
+              ? "Connect to the internet, then pull down to try again."
+              : "Please try again later or pull down to try again."
+          }
           onRetry={() => {
             void Promise.all([refetchDestinations(), refetchSavedItems()]);
           }}
