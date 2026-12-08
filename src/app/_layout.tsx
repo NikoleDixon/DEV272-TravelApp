@@ -65,8 +65,20 @@ export default function RootLayout() {
       <AuthProvider>
         <ColorModeProvider>
           <BucketListProvider>
-            <Stack>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="sign-in" options={{ title: "Sign in" }} />
+              <Stack.Screen name="sign-up" options={{ title: "Sign up" }} />
+              <Stack.Screen
+                name="destination/[id]"
+                options={{ title: "Destination" }}
+              />
+              <Stack.Screen
+                name="trip/new"
+                options={{ title: "Create Trip" }}
+              />
+              <Stack.Screen name="trip/edit" options={{ title: "Edit Trip" }} />
+              <Stack.Screen name="trip/[id]" options={{ title: "Trip" }} />
             </Stack>
           </BucketListProvider>
         </ColorModeProvider>

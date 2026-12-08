@@ -1,4 +1,5 @@
 // Plan Page: This is the page that will provide the details of a plan the user already has.
+import BackBar from "@/components/BackBar";
 import { Button } from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import ErrorMessage from "@/components/ErrorMessage";
@@ -13,7 +14,7 @@ import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useTrip } from "@/hooks/useTrip";
 import { useTripDestinations } from "@/hooks/useTripDestinations";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import {
   Alert,
   Image,
@@ -25,6 +26,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+// Expo Router renders this when the screen throws while rendering.
+// It has its own back bar and theme so the user is never stuck.
 export function ErrorBoundary({
   error,
   retry,
@@ -32,8 +35,18 @@ export function ErrorBoundary({
   error: Error;
   retry: () => void;
 }) {
+  const { colorMode } = useColorMode();
+  const theme = colors[colorMode];
+  const insets = useSafeAreaInsets();
+
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.background, paddingTop: insets.top },
+      ]}
+    >
+      <BackBar title="Trip" />
       <ErrorMessage
         title="Unable to load trip"
         message={error.message || "Something went wrong. Please try again."}
@@ -54,22 +67,28 @@ export default function PlanPage() {
     data: trip,
     isLoading: tripsLoading,
     isError: tripError,
+    refetch: refetchTrip,
   } = useTrip(id);
   const {
     data: tripDestinations = [],
     isLoading: tripDestinationsLoading,
     isError: tripDestinationsError,
+    refetch: refetchTripDestinations,
   } = useTripDestinations(id);
   const {
     data: destinations = [],
     isLoading: destinationsLoading,
     isError: destinationsError,
+    refetch: refetchDestinations,
   } = useDestinations();
   const isLoading =
     tripsLoading || tripDestinationsLoading || destinationsLoading;
 
-  // Shared pull-to-refresh hook
-  const { refreshProps } = usePullToRefresh();
+  // Shared pull-to-refresh hook. It needs the query keys, otherwise
+  // pulling down refreshes nothing.
+  const { refreshProps } = usePullToRefresh({
+    queryKeys: [["trip", id], ["trip-destinations", id], ["destinations"]],
+  });
 
   const isError = tripError || tripDestinationsError || destinationsError;
   const tripDays =
@@ -82,6 +101,11 @@ export default function PlanPage() {
   const firstDestination = destinations.find(
     (destination) => destination.id === tripDestinations[0]?.destination_id,
   );
+  const handleRetry = () => {
+    refetchTrip();
+    refetchTripDestinations();
+    refetchDestinations();
+  };
   const handleDeleteTrip = () => {
     if (!user || !trip || deleteTrip.isPending) return;
 
@@ -113,188 +137,187 @@ export default function PlanPage() {
     );
   };
   return (
-    <>
-      <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView
-        style={[styles.container, { backgroundColor: theme.background }]}
-        contentContainerStyle={{
-          paddingTop: insets.top,
-        }}
-        {...refreshProps}
+    <ScrollView
+      style={[styles.container, { backgroundColor: theme.background }]}
+      contentContainerStyle={{
+        paddingTop: insets.top,
+      }}
+      {...refreshProps}
+    >
+      {/* Cover area with a floating back button. It is outside the
+          loading/error/not-found branches below, so every state has a way back. */}
+      <View
+        style={[
+          ,
+          styles.topBar,
+          { backgroundColor: theme.placeholderBackground },
+        ]}
       >
-        <View
+        {firstDestination?.image_url && (
+          <Image
+            source={{ uri: firstDestination.image_url }}
+            style={styles.coverImage}
+            resizeMode="cover"
+            accessible={false}
+          />
+        )}
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
           style={[
-            styles.topBar,
-            { backgroundColor: theme.placeholderBackground },
+            styles.backButton,
+            {
+              backgroundColor: theme.elementBackground,
+              borderColor: theme.mainText,
+            },
           ]}
         >
-          {firstDestination?.image_url && (
-            <Image
-              source={{ uri: firstDestination.image_url }}
-              style={styles.coverImage}
-              resizeMode="cover"
-              accessible={false}
-            />
-          )}
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
+          <Ionicons name="chevron-back" size={26} color={theme.mainText} />
+        </Pressable>
+      </View>
+      {isLoading ? (
+        <LoadingSkeleton />
+      ) : isError ? (
+        <ErrorMessage
+          title="Unable to load trip"
+          message="Something went wrong."
+          onRetry={handleRetry}
+        />
+      ) : !trip ? (
+        <EmptyState
+          title="Trip not found"
+          message="This trip is not available."
+          buttonText="Go Back"
+          onButtonPress={() => router.back()}
+        />
+      ) : (
+        <View style={styles.content}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: theme.mainText }]}
+          >
+            {trip.title}
+          </Text>
+          <Button
+            title="Edit Trip"
+            onPress={() =>
+              router.push({
+                pathname: "/trip/edit",
+                params: { id },
+              })
+            }
+          />
+          <View
             style={[
-              styles.backButton,
+              styles.dateCard,
               {
                 backgroundColor: theme.elementBackground,
-                borderColor: theme.mainText,
+                borderColor: theme.cardBorderColor,
               },
             ]}
           >
-            <Ionicons name="chevron-back" size={26} color={theme.mainText} />
+            <Ionicons
+              name="calendar-outline"
+              size={24}
+              color={theme.highlightColor}
+            />
+
+            <View style={styles.dateInfo}>
+              <Text style={[styles.dateLabel, { color: theme.secondaryText }]}>
+                Travel dates
+              </Text>
+
+              <Text style={[styles.dateText, { color: theme.mainText }]}>
+                {trip.start_date} – {trip.end_date}
+              </Text>
+
+              <Text style={[styles.dateLabel, { color: theme.secondaryText }]}>
+                {tripDays > 0 ? `${tripDays} days` : "No dates selected"}
+              </Text>
+            </View>
+          </View>
+          <Text style={[styles.sectionTitle, { color: theme.mainText }]}>
+            Destinations ({tripDestinations.length})
+          </Text>
+          {tripDestinations.length === 0 && (
+            <EmptyState
+              title="No destinations yet"
+              message="Add destinations to your trip."
+            />
+          )}
+          {tripDestinations.map((item) => {
+            const destination = destinations.find(
+              (destination) => destination.id === item.destination_id,
+            );
+
+            if (!destination) {
+              return null;
+            }
+
+            return (
+              <View key={item.id}>
+                <TripDestinationCard
+                  name={destination.name}
+                  country={destination.country}
+                  category={destination.category}
+                  imageUrl={destination.image_url ?? ""}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/destination/[id]",
+                      params: { id: destination.id },
+                    })
+                  }
+                />
+                <View style={styles.destinationSeparator} />
+              </View>
+            );
+          })}
+          <Text style={[styles.sectionTitle, { color: theme.mainText }]}>
+            Notes
+          </Text>
+          <View
+            style={[
+              styles.notesCard,
+              {
+                backgroundColor: theme.elementBackground,
+                borderColor: theme.cardBorderColor,
+              },
+            ]}
+          >
+            <Text style={[styles.notesText, { color: theme.mainText }]}>
+              {trip.notes || "No notes added yet."}
+            </Text>
+          </View>
+          <Pressable
+            onPress={handleDeleteTrip}
+            disabled={deleteTrip.isPending}
+            style={[
+              styles.deleteButton,
+              {
+                borderColor: theme.errorTextColor,
+                opacity: deleteTrip.isPending ? 0.5 : 1,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Delete Trip"
+            accessibilityState={{ disabled: deleteTrip.isPending }}
+          >
+            <Ionicons
+              name="trash-outline"
+              size={20}
+              color={theme.errorTextColor}
+            />
+            <Text
+              style={[styles.deleteButtonText, { color: theme.errorTextColor }]}
+            >
+              {deleteTrip.isPending ? "Deleting trip..." : "Delete Trip"}
+            </Text>
           </Pressable>
         </View>
-        {isLoading ? (
-          <LoadingSkeleton />
-        ) : isError ? (
-          <ErrorMessage
-            title="Unable to load trip"
-            message="Something went wrong."
-          />
-        ) : !trip ? (
-          <EmptyState
-            title="Trip not found"
-            message="This trip is not available."
-          />
-        ) : (
-          <View style={styles.content}>
-            <Text style={[styles.title, { color: theme.mainText }]}>
-              {trip?.title}
-            </Text>
-            <Button
-              title="Edit Trip"
-              onPress={() =>
-                router.push({
-                  pathname: "/trip/edit",
-                  params: { id },
-                })
-              }
-            />
-            <View
-              style={[
-                styles.dateCard,
-                {
-                  backgroundColor: theme.elementBackground,
-                  borderColor: theme.cardBorderColor,
-                },
-              ]}
-            >
-              <Ionicons
-                name="calendar-outline"
-                size={24}
-                color={theme.highlightColor}
-              />
-
-              <View style={styles.dateInfo}>
-                <Text
-                  style={[styles.dateLabel, { color: theme.secondaryText }]}
-                >
-                  Travel dates
-                </Text>
-
-                <Text style={[styles.dateText, { color: theme.mainText }]}>
-                  {trip?.start_date} – {trip?.end_date}
-                </Text>
-
-                <Text
-                  style={[styles.dateLabel, { color: theme.secondaryText }]}
-                >
-                  {tripDays > 0 ? `${tripDays} days` : "No dates selected"}
-                </Text>
-              </View>
-            </View>
-            <Text style={[styles.sectionTitle, { color: theme.mainText }]}>
-              Destinations ({tripDestinations.length})
-            </Text>
-            {tripDestinations.length === 0 && (
-              <EmptyState
-                title="No destinations yet"
-                message="Add destinations to your trip."
-              />
-            )}
-            {tripDestinations.map((item) => {
-              const destination = destinations.find(
-                (destination) => destination.id === item.destination_id,
-              );
-
-              if (!destination) {
-                return null;
-              }
-
-              return (
-                <View key={item.id}>
-                  <TripDestinationCard
-                    name={destination.name}
-                    country={destination.country}
-                    category={destination.category}
-                    imageUrl={destination.image_url ?? ""}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/destination/[id]",
-                        params: { id: destination.id },
-                      })
-                    }
-                  />
-                  <View style={styles.destinationSeparator} />
-                </View>
-              );
-            })}
-            <Text style={[styles.sectionTitle, { color: theme.mainText }]}>
-              Notes
-            </Text>
-            <View
-              style={[
-                styles.notesCard,
-                {
-                  backgroundColor: theme.elementBackground,
-                  borderColor: theme.cardBorderColor,
-                },
-              ]}
-            >
-              <Text style={[styles.notesText, { color: theme.mainText }]}>
-                {trip?.notes || "No notes added yet."}
-              </Text>
-            </View>
-            <Pressable
-              onPress={handleDeleteTrip}
-              disabled={deleteTrip.isPending}
-              style={[
-                styles.deleteButton,
-                {
-                  borderColor: theme.errorTextColor,
-                  opacity: deleteTrip.isPending ? 0.5 : 1,
-                },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Delete Trip"
-              accessibilityState={{ disabled: deleteTrip.isPending }}
-            >
-              <Ionicons
-                name="trash-outline"
-                size={20}
-                color={theme.errorTextColor}
-              />
-              <Text
-                style={[
-                  styles.deleteButtonText,
-                  { color: theme.errorTextColor },
-                ]}
-              >
-                {deleteTrip.isPending ? "Deleting trip..." : "Delete Trip"}
-              </Text>
-            </Pressable>
-          </View>
-        )}
-      </ScrollView>
-    </>
+      )}
+    </ScrollView>
   );
 }
 
