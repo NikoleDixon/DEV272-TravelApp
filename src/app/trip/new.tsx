@@ -54,21 +54,14 @@ export default function NewPlanPage() {
     refetch,
   } = useDestinations();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [selectedDestination, setSelectedDestination] = useState("");
-  const destinationName = destinations.find(
-    (destination) => destination.id === selectedDestination,
-  )?.name;
   const availableDestinations = destinations.filter(
     (destination) => !selectedDestinations.includes(destination.id),
   );
-  const handleAddDestination = () => {
-    if (selectedDestination === "") return;
+  const handleAddDestination = (id: string) => {
+    if (selectedDestinations.includes(id)) return;
+    setSelectedDestinations([...selectedDestinations, id]);
 
-    if (selectedDestinations.includes(selectedDestination)) return;
-
-    setSelectedDestinations([...selectedDestinations, selectedDestination]);
-
-    setSelectedDestination("");
+    setIsDropdownOpen(false);
   };
   const handleRemoveDestination = (id: string) => {
     setSelectedDestinations(
@@ -326,7 +319,7 @@ export default function NewPlanPage() {
                   fontSize: fontSize.label,
                 }}
               >
-                {destinationName || "Choose a destination"}
+                Choose a destination
               </Text>
 
               <Ionicons
@@ -335,8 +328,6 @@ export default function NewPlanPage() {
                 color={theme.mainText}
               />
             </Pressable>
-
-            <Button title="+Add" onPress={handleAddDestination} />
           </View>
           {isDropdownOpen && (
             <View>
@@ -363,8 +354,7 @@ export default function NewPlanPage() {
                   <Pressable
                     key={destination.id}
                     onPress={() => {
-                      setSelectedDestination(destination.id);
-                      setIsDropdownOpen(false);
+                      handleAddDestination(destination.id);
                     }}
                     accessibilityRole="button"
                     style={{
