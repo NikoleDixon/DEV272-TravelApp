@@ -1,4 +1,4 @@
-import { Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   FlatList,
@@ -143,10 +143,7 @@ export default function BucketList() {
           </Text>
 
           <View style={styles.signInButton}>
-            <Button
-              title="Sign in"
-              onPress={() => router.push("/sign-in" as Href)} // TODO: remove "as Href" after sign-in is merged
-            />
+            <Button title="Sign in" onPress={() => router.push("/sign-in")} />
           </View>
         </View>
       </ScrollView>
