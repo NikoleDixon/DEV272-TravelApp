@@ -15,7 +15,14 @@ import { useTrips } from "@/hooks/useTrips";
 import type { Trip } from "@/types/trip";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  ScrollView,
+} from "react-native";
 
 function TripCardItem({ trip }: { trip: Trip }) {
   const {
@@ -124,32 +131,33 @@ export default function PlanScreen() {
       />
 
       {!isSignedIn && (
-        <View style={styles.guestContainer}>
-          <View style={{ flex: 1, justifyContent: "center" }}>
-            <EmptyState
-              title="Sign in to plan trips"
-              message="Create trips for the places you want to visit. You need an account to save them."
-              buttonText="Go to Sign in"
-              onButtonPress={() => router.push("/(tabs)/profile")}
-              icon={
-                <View
-                  style={[
-                    styles.emptyStateIcon,
-                    {
-                      backgroundColor: theme.elementBackground,
-                      borderColor: theme.inputBorder,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="lock-closed-outline"
-                    size={40}
-                    color={theme.highlightColor}
-                  />
-                </View>
-              }
-            />
-          </View>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={styles.guestContainer}
+        >
+          <EmptyState
+            title="Sign in to plan trips"
+            message="Create trips for the places you want to visit. You need an account to save them."
+            buttonText="Go to Sign in"
+            onButtonPress={() => router.push("/(tabs)/profile")}
+            icon={
+              <View
+                style={[
+                  styles.emptyStateIcon,
+                  {
+                    backgroundColor: theme.elementBackground,
+                    borderColor: theme.inputBorder,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={40}
+                  color={theme.highlightColor}
+                />
+              </View>
+            }
+          />
 
           <Pressable
             onPress={() => router.navigate("/")}
@@ -163,7 +171,7 @@ export default function PlanScreen() {
               Keep exploring
             </Text>
           </Pressable>
-        </View>
+        </ScrollView>
       )}
 
       {isSignedIn && isLoading && (
@@ -238,7 +246,7 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   guestContainer: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
   },
   emptyStateIcon: {
