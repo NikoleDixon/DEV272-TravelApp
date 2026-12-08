@@ -14,8 +14,15 @@ import { useCreateTrip } from "@/hooks/useCreateTrip";
 import { useDestinations } from "@/hooks/useDestinations";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  TextInput,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type FieldErrors = {
@@ -54,14 +61,33 @@ export default function NewPlanPage() {
     refetch,
   } = useDestinations();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchText);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchText]);
+  const clearSearch = () => {
+    setSearchText("");
+    setDebouncedSearch("");
+  };
+  const search = debouncedSearch.trim().toLowerCase();
   const availableDestinations = destinations.filter(
-    (destination) => !selectedDestinations.includes(destination.id),
+    (destination) =>
+      !selectedDestinations.includes(destination.id) &&
+      (destination.name.toLowerCase().includes(search) ||
+        destination.country.toLowerCase().includes(search) ||
+        destination.region.toLowerCase().includes(search)),
   );
   const handleAddDestination = (id: string) => {
     if (selectedDestinations.includes(id)) return;
     setSelectedDestinations([...selectedDestinations, id]);
 
     setIsDropdownOpen(false);
+    clearSearch();
   };
   const handleRemoveDestination = (id: string) => {
     setSelectedDestinations(
@@ -331,6 +357,47 @@ export default function NewPlanPage() {
           </View>
           {isDropdownOpen && (
             <View>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: spacing.sm,
+                  marginTop: spacing.sm,
+                  marginBottom: spacing.sm,
+                }}
+              >
+                <TextInput
+                  value={searchText}
+                  onChangeText={setSearchText}
+                  placeholder="Search destinations..."
+                  placeholderTextColor={theme.secondaryText}
+                  accessibilityLabel="Search destinations"
+                  style={{
+                    flex: 1,
+                    backgroundColor: theme.elementBackground,
+                    color: theme.mainText,
+                    borderColor: theme.inputBorder,
+                    borderWidth: 1,
+                    borderRadius: 12,
+                    padding: spacing.md,
+                    fontFamily: fontFamily.roovia,
+                    fontSize: fontSize.label,
+                  }}
+                />
+
+                <Pressable
+                  onPress={clearSearch}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear search"
+                  style={{
+                    padding: spacing.sm,
+                    minHeight: 48,
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text style={{ color: theme.mainText }}>Clear</Text>
+                </Pressable>
+              </View>
               {isLoading ? (
                 <LoadingSkeleton />
               ) : isError ? (
