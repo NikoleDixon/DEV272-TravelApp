@@ -21,6 +21,24 @@ import {
 } from "react-native";
 import ScreenHeader from "../../components/ScreenHeader";
 
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  return (
+    <View style={styles.flex}>
+      <ErrorMessage
+        title="Unable to load your profile"
+        message={error.message || "Something went wrong. Please try again."}
+        onRetry={retry}
+      />
+    </View>
+  );
+}
+
 export default function ProfileScreen() {
   const { colorMode, setColorMode } = useColorMode();
   const theme = colors[colorMode];

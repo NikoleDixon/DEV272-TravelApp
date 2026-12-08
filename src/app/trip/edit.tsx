@@ -36,6 +36,24 @@ type FieldErrors = {
   notes?: string;
 };
 
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  return (
+    <View style={styles.container}>
+      <ErrorMessage
+        title="Unable to load trip"
+        message={error.message || "Something went wrong. Please try again."}
+        onRetry={retry}
+      />
+    </View>
+  );
+}
+
 export default function EditTripPage() {
   const { id, message } = useLocalSearchParams<{
     id: string;
