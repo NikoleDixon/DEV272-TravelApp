@@ -1,4 +1,5 @@
 import { Button } from "@/components/Button";
+import PasswordInput from "@/components/PasswordInput";
 import { useAuth } from "@/context/AuthContext";
 import { useColorMode } from "@/context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
@@ -143,7 +144,7 @@ export default function SignIn() {
         textContentType="emailAddress"
       />
 
-      <FormField
+      <PasswordInput
         label="Password"
         hint="At least 6 characters"
         value={password}
