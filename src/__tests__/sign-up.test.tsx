@@ -150,6 +150,6 @@ describe("Sign-up validation", () => {
     await fireEvent.press(getAllByText("Sign up")[0]);
 
     expect(mockSignUp).toHaveBeenCalledWith("sam@example.com", "password123");
-    expect(require("expo-router").router.back).toHaveBeenCalled();
+    expect(jest.requireMock("expo-router").router.back).toHaveBeenCalled();
   });
 });
