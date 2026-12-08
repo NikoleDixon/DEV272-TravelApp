@@ -1,5 +1,4 @@
 // Shared pull-to-refresh for every screen.
-
 import { useColorMode } from "@/context/ColorMode";
 import { colors } from "@/design/themes";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
