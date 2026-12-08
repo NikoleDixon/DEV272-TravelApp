@@ -109,7 +109,8 @@ export default function DestinationPage() {
   }
 
   return (
-    <Shell title={destination.name}>
+    // No title here: DestinationDetails already shows the destination name.
+    <Shell>
       <DestinationDetails destination={destination} />
     </Shell>
   );
