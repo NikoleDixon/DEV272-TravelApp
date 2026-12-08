@@ -112,7 +112,6 @@ export default function NewPlanPage() {
     }
 
     const tripDays = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
-    Alert.alert("Testing", `Trip duration: ${tripDays} days`);
     if (tripDays > 62 && !confirmed) {
       Alert.alert(
         "Long trip",
