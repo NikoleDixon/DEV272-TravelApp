@@ -71,6 +71,24 @@ function TripCardItem({ trip }: { trip: Trip }) {
   );
 }
 
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  return (
+    <View style={styles.container}>
+      <ErrorMessage
+        title="Unable to load trips"
+        message={error.message || "Something went wrong. Please try again."}
+        onRetry={retry}
+      />
+    </View>
+  );
+}
+
 export default function PlanScreen() {
   const { colorMode } = useColorMode();
   const theme = colors[colorMode];

@@ -19,6 +19,24 @@ import { useBucketList } from "../../hooks/useBucketList";
 import { useDestinations } from "../../hooks/useDestinations";
 import { usePullToRefresh } from "../../hooks/usePullToRefresh";
 
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  return (
+    <View style={styles.container}>
+      <ErrorMessage
+        title="Unable to load your bucket list"
+        message={error.message || "Something went wrong. Please try again."}
+        onRetry={retry}
+      />
+    </View>
+  );
+}
+
 export default function BucketList() {
   const router = useRouter();
   const { colorMode } = useColorMode();
