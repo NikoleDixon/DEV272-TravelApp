@@ -63,7 +63,12 @@ export async function updateTrip(
 }
 
 export async function deleteTrip(id: string): Promise<void> {
-  const { error } = await supabase.from("trips").delete().eq("id", id);
+  const { error } = await supabase
+    .from("trips")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .single();
 
   if (error) {
     throw error;
