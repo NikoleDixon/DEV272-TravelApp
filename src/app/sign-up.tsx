@@ -5,7 +5,7 @@ import { useColorMode } from "@/context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
-import { router, Stack } from "expo-router";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -102,9 +102,6 @@ export default function SignUp() {
       ]}
       keyboardShouldPersistTaps="handled"
     >
-      {/* Hides the default header so we can use our own */}
-      <Stack.Screen options={{ headerShown: false }} />
-
       {/* Circular back button */}
       <Pressable
         onPress={() => router.back()}

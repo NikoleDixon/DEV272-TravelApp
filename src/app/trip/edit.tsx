@@ -1,4 +1,5 @@
 //Edit a trip that was already saved.
+import BackBar from "@/components/BackBar";
 import { Button } from "@/components/Button";
 import DatePicker from "@/components/DatePicker";
 import ErrorMessage from "@/components/ErrorMessage";
@@ -16,16 +17,16 @@ import { useTrip } from "@/hooks/useTrip";
 import { useTripDestinations } from "@/hooks/useTripDestinations";
 import { useUpdateTrip } from "@/hooks/useUpdateTrip";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  View,
   TextInput,
-  Alert,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -37,6 +38,8 @@ type FieldErrors = {
   notes?: string;
 };
 
+// Expo Router renders this when the screen throws while rendering.
+// It has its own back bar and theme so the user is never stuck.
 export function ErrorBoundary({
   error,
   retry,
@@ -44,8 +47,18 @@ export function ErrorBoundary({
   error: Error;
   retry: () => void;
 }) {
+  const { colorMode } = useColorMode();
+  const theme = colors[colorMode];
+  const insets = useSafeAreaInsets();
+
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.background, paddingTop: insets.top },
+      ]}
+    >
+      <BackBar />
       <ErrorMessage
         title="Unable to load trip"
         message={error.message || "Something went wrong. Please try again."}
@@ -263,18 +276,8 @@ export default function EditTripPage() {
         { backgroundColor: theme.background, paddingTop: insets.top },
       ]}
     >
-      <Stack.Screen options={{ headerShown: false }} />
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          style={styles.backButton}
-        >
-          <Ionicons name="chevron-back" size={26} color={theme.mainText} />
-        </Pressable>
-      </View>
+      {/* No title here: ScreenHeader below already shows "Edit Trip". */}
+      <BackBar />
       <ScrollView
         contentContainerStyle={styles.formContainer}
         keyboardShouldPersistTaps="handled"
@@ -633,19 +636,6 @@ export default function EditTripPage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  backButton: {
-    padding: 4,
-    justifyContent: "center",
-    alignItems: "center",
   },
   formContainer: {
     paddingHorizontal: spacing.lg,
