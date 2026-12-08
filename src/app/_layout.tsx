@@ -16,9 +16,34 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { BucketListProvider } from "../context/SavedBucketList";
 
 const queryClient = new QueryClient();
+
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  return (
+    <View style={styles.errorContainer}>
+      <Text style={styles.errorTitle}>Something went wrong</Text>
+      <Text style={styles.errorMessage}>
+        {error.message || "An unexpected error occurred. Please try again."}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={retry}
+        style={styles.retryButton}
+      >
+        <Text style={styles.retryButtonText}>Try Again</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -34,6 +59,7 @@ export default function RootLayout() {
   });
 
   if (!fontsLoaded) return null;
+
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -48,3 +74,38 @@ export default function RootLayout() {
     </QueryClientProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  errorContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+    gap: 16,
+    backgroundColor: "#FFFFFF",
+  },
+  errorTitle: {
+    fontSize: 22,
+    fontWeight: "bold",
+    color: "#333333",
+    textAlign: "center",
+  },
+  errorMessage: {
+    fontSize: 16,
+    color: "#666666",
+    textAlign: "center",
+  },
+  retryButton: {
+    backgroundColor: "#333333",
+    padding: 12,
+    minHeight: 48,
+    minWidth: 120,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  retryButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+  },
+});

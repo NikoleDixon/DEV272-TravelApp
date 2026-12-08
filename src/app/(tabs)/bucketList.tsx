@@ -1,4 +1,4 @@
-import { useRouter } from "expo-router";
+import { Href, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   FlatList,
@@ -18,6 +18,24 @@ import { colors, fontFamily, fontSize } from "../../design/themes";
 import { useBucketList } from "../../hooks/useBucketList";
 import { useDestinations } from "../../hooks/useDestinations";
 import { usePullToRefresh } from "../../hooks/usePullToRefresh";
+
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  return (
+    <View style={styles.container}>
+      <ErrorMessage
+        title="Unable to load your bucket list"
+        message={error.message || "Something went wrong. Please try again."}
+        onRetry={retry}
+      />
+    </View>
+  );
+}
 
 export default function BucketList() {
   const router = useRouter();
@@ -143,7 +161,10 @@ export default function BucketList() {
           </Text>
 
           <View style={styles.signInButton}>
-            <Button title="Sign in" onPress={() => router.push("/sign-in")} />
+            <Button
+              title="Sign in"
+              onPress={() => router.push("/sign-in" as Href)} // TODO: remove "as Href" after sign-in is merged
+            />
           </View>
         </View>
       </ScrollView>
