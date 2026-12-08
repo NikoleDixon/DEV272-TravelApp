@@ -4,7 +4,7 @@ import { useColorMode } from "@/context/ColorMode";
 import { colors } from "@/design/themes";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useState } from "react";
-import { RefreshControl } from "react-native";
+import { Alert, RefreshControl } from "react-native";
 
 type Options = {
   queryKeys?: QueryKey[];
@@ -28,8 +28,8 @@ export function usePullToRefresh({ queryKeys = [], onRefresh }: Options = {}) {
         ),
         onRefresh?.(),
       ]);
-    } catch (error) {
-      console.log("Pull to refresh error:", error);
+    } catch {
+      Alert.alert("Could not refresh", "Please try again.");
     } finally {
       setRefreshing(false);
     }

@@ -76,8 +76,7 @@ export function useBucketList() {
       }
 
       return "ok";
-    } catch (error) {
-      console.log("Bucket list error:", error);
+    } catch {
       return "error";
     } finally {
       busyIds.current.delete(destinationId);
