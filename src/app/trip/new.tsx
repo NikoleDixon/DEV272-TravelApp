@@ -194,7 +194,11 @@ export default function NewPlanPage() {
           <Ionicons name="chevron-back" size={26} color={theme.mainText} />
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={styles.formContainer}>
+      <ScrollView
+        contentContainerStyle={styles.formContainer}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <ScreenHeader title="Create Trip" subtitle="Required fields *" />
         {problemCount > 0 && (
           <FormErrorSummary
@@ -414,7 +418,9 @@ export default function NewPlanPage() {
                     fontSize: fontSize.caption,
                   }}
                 >
-                  No destinations available.
+                  {search
+                    ? "No matching destinations found."
+                    : "No destinations available."}
                 </Text>
               ) : (
                 availableDestinations.map((destination) => (
