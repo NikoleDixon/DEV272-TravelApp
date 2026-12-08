@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/Button";
 import ErrorMessage from "@/components/ErrorMessage";
+import ProfileAvatar from "@/components/ProfileAvatar";
 import { useAuth } from "@/context/AuthContext";
 import { useColorMode } from "@/context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
@@ -110,21 +111,9 @@ export default function ProfileScreen() {
               },
             ]}
           >
-            <View
-              style={[
-                styles.avatar,
-                {
-                  backgroundColor: theme.placeholderBackground,
-                  borderColor: theme.mainText,
-                },
-              ]}
-            >
-              <Ionicons
-                name="person-outline"
-                size={28}
-                color={theme.mainText}
-              />
-            </View>
+            {/* Tap the picture to change it */}
+            <ProfileAvatar />
+
             <View style={styles.accountText}>
               <Text style={[styles.caption, { color: theme.secondaryText }]}>
                 Signed in as
@@ -274,7 +263,7 @@ const styles = StyleSheet.create({
   },
   card: {
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: spacing.lg,
     marginBottom: spacing.xl,
   },
 
@@ -286,7 +275,7 @@ const styles = StyleSheet.create({
   logoBox: {
     width: 64,
     height: 64,
-    borderRadius: 16,
+    borderRadius: spacing.lg,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -309,7 +298,7 @@ const styles = StyleSheet.create({
   },
   guestMessage: {
     fontSize: fontSize.label,
-    lineHeight: 24,
+    lineHeight: spacing.xl,
     textAlign: "center",
     marginTop: spacing.sm,
     marginBottom: spacing.xl,
@@ -325,14 +314,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.md,
     padding: spacing.lg,
-  },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
   },
   accountText: {
     flex: 1,
@@ -379,12 +360,11 @@ const styles = StyleSheet.create({
     minWidth: 48,
     padding: spacing.md,
     borderWidth: 2,
-    borderRadius: 8,
+    borderRadius: spacing.lg,
     alignItems: "center",
     justifyContent: "center",
   },
   outlineButtonText: {
     fontSize: fontSize.body,
-    fontWeight: "600",
   },
 });
