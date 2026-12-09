@@ -108,6 +108,6 @@ describe("Sign-in validation", () => {
     await fireEvent.press(getAllByText("Sign in")[1]);
 
     expect(mockSignIn).toHaveBeenCalledWith("sam@example.com", "password123");
-    expect(require("expo-router").router.back).toHaveBeenCalled();
+    expect(jest.requireMock("expo-router").router.back).toHaveBeenCalled();
   });
 });

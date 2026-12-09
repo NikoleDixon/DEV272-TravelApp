@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { useColorMode } from "../context/ColorMode";
-import { colors } from "../design/themes";
+import { colors, spacing } from "../design/themes";
 
 export default function LoadingSkeleton() {
   const { colorMode } = useColorMode();
@@ -12,27 +12,27 @@ export default function LoadingSkeleton() {
       accessibilityRole="progressbar"
       style={{
         flexDirection: "row",
-        padding: 12,
-        borderRadius: 12,
+        padding: spacing.md,
+        borderRadius: spacing.lg,
         backgroundColor: theme.elementBackground,
-        gap: 12,
+        gap: spacing.md,
       }}
     >
       <View
         style={{
-          width: 100,
-          height: 100,
-          borderRadius: 12,
+          width: spacing.xxxxxxl,
+          height: spacing.xxxxxxl,
+          borderRadius: spacing.lg,
           backgroundColor: theme.placeholderBackground,
         }}
       />
 
-      <View style={{ flex: 1, justifyContent: "center", gap: 8 }}>
+      <View style={{ flex: 1, justifyContent: "center", gap: spacing.sm }}>
         <View
           style={{
             width: "85%",
-            height: 16,
-            borderRadius: 8,
+            height: spacing.lg,
+            borderRadius: spacing.lg,
             backgroundColor: theme.placeholderBackground,
           }}
         />
@@ -40,8 +40,8 @@ export default function LoadingSkeleton() {
         <View
           style={{
             width: "60%",
-            height: 14,
-            borderRadius: 8,
+            height: spacing.md,
+            borderRadius: spacing.lg,
             backgroundColor: theme.placeholderBackground,
           }}
         />
@@ -49,8 +49,8 @@ export default function LoadingSkeleton() {
         <View
           style={{
             width: "40%",
-            height: 14,
-            borderRadius: 8,
+            height: spacing.md,
+            borderRadius: spacing.lg,
             backgroundColor: theme.placeholderBackground,
           }}
         />

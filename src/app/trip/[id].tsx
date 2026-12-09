@@ -1,4 +1,5 @@
 // Plan Page: This is the page that will provide the details of a plan the user already has.
+import BackBar from "@/components/BackBar";
 import { Button } from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 import ErrorMessage from "@/components/ErrorMessage";
@@ -13,7 +14,7 @@ import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { useTrip } from "@/hooks/useTrip";
 import { useTripDestinations } from "@/hooks/useTripDestinations";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import {
   Alert,
   Image,
@@ -25,6 +26,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+// Expo Router renders this when the screen throws while rendering.
+// It has its own back bar and theme so the user is never stuck.
 export function ErrorBoundary({
   error,
   retry,
@@ -32,8 +35,18 @@ export function ErrorBoundary({
   error: Error;
   retry: () => void;
 }) {
+  const { colorMode } = useColorMode();
+  const theme = colors[colorMode];
+  const insets = useSafeAreaInsets();
+
   return (
-    <View style={styles.container}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.background, paddingTop: insets.top },
+      ]}
+    >
+      <BackBar title="Trip" />
       <ErrorMessage
         title="Unable to load trip"
         message={error.message || "Something went wrong. Please try again."}
@@ -54,22 +67,28 @@ export default function PlanPage() {
     data: trip,
     isLoading: tripsLoading,
     isError: tripError,
+    refetch: refetchTrip,
   } = useTrip(id);
   const {
     data: tripDestinations = [],
     isLoading: tripDestinationsLoading,
     isError: tripDestinationsError,
+    refetch: refetchTripDestinations,
   } = useTripDestinations(id);
   const {
     data: destinations = [],
     isLoading: destinationsLoading,
     isError: destinationsError,
+    refetch: refetchDestinations,
   } = useDestinations();
   const isLoading =
     tripsLoading || tripDestinationsLoading || destinationsLoading;
 
-  // Shared pull-to-refresh hook
-  const { refreshProps } = usePullToRefresh();
+  // Shared pull-to-refresh hook. It needs the query keys, otherwise
+  // pulling down refreshes nothing.
+  const { refreshProps } = usePullToRefresh({
+    queryKeys: [["trip", id], ["trip-destinations", id], ["destinations"]],
+  });
 
   const isError = tripError || tripDestinationsError || destinationsError;
   const tripDays =
@@ -82,6 +101,11 @@ export default function PlanPage() {
   const firstDestination = destinations.find(
     (destination) => destination.id === tripDestinations[0]?.destination_id,
   );
+  const handleRetry = () => {
+    refetchTrip();
+    refetchTripDestinations();
+    refetchDestinations();
+  };
   const handleDeleteTrip = () => {
     if (!user || !trip || deleteTrip.isPending) return;
 
@@ -113,15 +137,17 @@ export default function PlanPage() {
     );
   };
   return (
-    <>
-      <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView
-        style={[styles.container, { backgroundColor: theme.background }]}
-        contentContainerStyle={{
-          paddingTop: insets.top,
-        }}
-        {...refreshProps}
-      >
+    // The outer View holds the top padding, so the ScrollView (and its
+    // spinner) starts below the status bar and notch.
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.background, paddingTop: insets.top },
+      ]}
+    >
+      <ScrollView style={styles.container} {...refreshProps}>
+        {/* Cover area with a floating back button. It is outside the
+            loading/error/not-found branches below, so every state has a way back. */}
         <View
           style={[
             styles.topBar,
@@ -158,16 +184,22 @@ export default function PlanPage() {
           <ErrorMessage
             title="Unable to load trip"
             message="Something went wrong."
+            onRetry={handleRetry}
           />
         ) : !trip ? (
           <EmptyState
             title="Trip not found"
             message="This trip is not available."
+            buttonText="Go Back"
+            onButtonPress={() => router.back()}
           />
         ) : (
           <View style={styles.content}>
-            <Text style={[styles.title, { color: theme.mainText }]}>
-              {trip?.title}
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { color: theme.mainText }]}
+            >
+              {trip.title}
             </Text>
             <Button
               title="Edit Trip"
@@ -201,7 +233,7 @@ export default function PlanPage() {
                 </Text>
 
                 <Text style={[styles.dateText, { color: theme.mainText }]}>
-                  {trip?.start_date} – {trip?.end_date}
+                  {trip.start_date} – {trip.end_date}
                 </Text>
 
                 <Text
@@ -260,7 +292,7 @@ export default function PlanPage() {
               ]}
             >
               <Text style={[styles.notesText, { color: theme.mainText }]}>
-                {trip?.notes || "No notes added yet."}
+                {trip.notes || "No notes added yet."}
               </Text>
             </View>
             <Pressable
@@ -294,7 +326,7 @@ export default function PlanPage() {
           </View>
         )}
       </ScrollView>
-    </>
+    </View>
   );
 }
 
@@ -307,14 +339,14 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   backButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: spacing.xxxl,
+    height: spacing.xxxl,
+    borderRadius: spacing.xxl,
     borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 16,
-    marginLeft: 16,
+    marginTop: spacing.lg,
+    marginLeft: spacing.lg,
   },
   content: {
     padding: spacing.xl,
@@ -330,7 +362,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
     marginTop: spacing.lg,
-    borderRadius: 12,
+    borderRadius: spacing.lg,
     borderWidth: 1,
   },
   dateInfo: {
@@ -357,13 +389,13 @@ const styles = StyleSheet.create({
   },
   notesCard: {
     padding: spacing.lg,
-    borderRadius: 12,
+    borderRadius: spacing.lg,
     borderWidth: 1,
   },
   notesText: {
     fontFamily: fontFamily.roovia,
     fontSize: fontSize.body,
-    lineHeight: 24,
+    lineHeight: spacing.xl,
   },
   coverImage: {
     position: "absolute",
@@ -379,8 +411,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.xl,
     padding: spacing.md,
-    minHeight: 48,
-    borderRadius: 8,
+    minHeight: spacing.xxxl,
+    borderRadius: spacing.lg,
     borderWidth: 1,
   },
   deleteButtonText: {

@@ -48,7 +48,16 @@ export default function Index() {
   const theme = colors[colorMode];
 
   // Get destination data and loading or error status.
-  const { data, isLoading, isError } = useDestinations();
+  const { data, isLoading, isError, isPending, fetchStatus } =
+    useDestinations();
+
+  // Offline with nothing cached: the query is paused, not failed, so
+  // isError stays false and isLoading is false. Catch it here so we show
+  // a readable message instead of "No destinations found".
+  const isOfflineNoData = isPending && fetchStatus === "paused";
+
+  // A failed refresh should not hide destinations we already have cached.
+  const hasLoadError = (isError && !data) || isOfflineNoData;
 
   // Saved destinations come from the shared bucket list (same data as the Bucket List tab).
   const { savedIds, toggleSave } = useBucketList();
@@ -123,9 +132,10 @@ export default function Index() {
     );
   }
 
-  // Show an error message if destinations fail to load.
+  // Show an error message if destinations fail to load, or if we are
+  // offline with nothing saved on the device.
   // It is a ScrollView so the user can pull down to try again.
-  if (isError) {
+  if (hasLoadError) {
     return (
       <ScrollView
         {...refreshProps}
@@ -134,8 +144,14 @@ export default function Index() {
       >
         <ScreenHeader title="Discover, Save and Explore" />
         <ErrorMessage
-          title="Unable to load destinations"
-          message="Pull down to try again."
+          title={
+            isOfflineNoData ? "You're offline" : "Unable to load destinations"
+          }
+          message={
+            isOfflineNoData
+              ? "Connect to the internet, then pull down to try again."
+              : "Pull down to try again."
+          }
         />
       </ScrollView>
     );
@@ -256,16 +272,16 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    minHeight: 48,
+    minHeight: spacing.xxxl,
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: spacing.lg,
     paddingHorizontal: spacing.lg,
     fontSize: fontSize.body,
   },
   clearButton: {
-    minHeight: 48,
+    minHeight: spacing.xxxl,
     paddingHorizontal: spacing.lg,
-    borderRadius: 16,
+    borderRadius: spacing.lg,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -278,6 +294,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
   },
   cardSeparator: {
-    height: spacing.lg,
+    height: spacing.md,
   },
 });

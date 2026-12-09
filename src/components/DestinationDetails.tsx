@@ -1,6 +1,6 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
-import { Alert, Image, ScrollView, Text, View } from "react-native";
+import { Alert, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useColorMode } from "../context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "../design/themes";
 import { useBucketList } from "../hooks/useBucketList";
@@ -39,119 +39,60 @@ export default function DestinationDetails({ destination }: Props) {
   return (
     <ScrollView
       {...refreshProps}
-      style={{ flex: 1 }}
-      contentContainerStyle={{ padding: spacing.lg, flexGrow: 1 }}
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
     >
-      <Image
-        source={{ uri: destination.image_url }}
-        style={{ width: "100%", height: 320, borderRadius: 12 }}
-      />
+      <Image source={{ uri: destination.image_url }} style={styles.image} />
 
-      <Text
-        style={{
-          color: theme.mainText,
-          fontSize: fontSize.screenTitle,
-          fontFamily: fontFamily.title,
-          marginTop: spacing.lg,
-        }}
-      >
+      <Text style={[styles.name, { color: theme.mainText }]}>
         {destination.name}
       </Text>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          marginTop: spacing.sm,
-          gap: 2,
-          marginLeft: spacing.md,
-        }}
-      >
+      <View style={styles.locationRow}>
         <Ionicons
           name="location-outline"
           size={22}
           color={theme.secondaryText}
         />
 
-        <Text style={{ color: theme.secondaryText, fontSize: 17 }}>
+        <Text style={[styles.country, { color: theme.secondaryText }]}>
           {destination.country}
         </Text>
 
         <View
-          style={{
-            backgroundColor: theme.elementBackground,
-            paddingHorizontal: spacing.md,
-            paddingVertical: 6,
-            borderRadius: 20,
-            marginLeft: 10,
-          }}
+          style={[
+            styles.categoryBadge,
+            { backgroundColor: theme.elementBackground },
+          ]}
         >
           <Text style={{ color: theme.secondaryText }}>
             {destination.category}
           </Text>
         </View>
       </View>
-      <View style={{ marginTop: spacing.xl }}>
-        <Text
-          style={{
-            color: theme.mainText,
-            fontSize: fontSize.sectionTitle,
-            fontFamily: fontFamily.title,
-            marginBottom: spacing.md,
-          }}
-        >
+      <View style={styles.aboutSection}>
+        <Text style={[styles.aboutTitle, { color: theme.mainText }]}>
           About
         </Text>
 
-        <Text
-          style={{
-            color: theme.mainText,
-            fontSize: 18,
-            lineHeight: 28,
-          }}
-        >
+        <Text style={[styles.description, { color: theme.mainText }]}>
           {destination.description}
         </Text>
       </View>
-      <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
-        <Text
-          style={{
-            color: theme.secondaryText,
-            fontSize: fontSize.body,
-            fontFamily: fontFamily.roovia,
-          }}
-        >
+      <View style={styles.infoSection}>
+        <Text style={[styles.infoText, { color: theme.secondaryText }]}>
           Region: {destination.region}
         </Text>
 
-        <Text
-          style={{
-            color: theme.secondaryText,
-            fontSize: fontSize.body,
-            fontFamily: fontFamily.roovia,
-          }}
-        >
+        <Text style={[styles.infoText, { color: theme.secondaryText }]}>
           Best Season: {destination.best_season}
         </Text>
 
-        <Text
-          style={{
-            color: theme.secondaryText,
-            fontSize: fontSize.body,
-            fontFamily: fontFamily.roovia,
-          }}
-        >
+        <Text style={[styles.infoText, { color: theme.secondaryText }]}>
           Cost Level: {destination.cost_level}
         </Text>
       </View>
 
-      <View
-        style={{
-          marginTop: spacing.lg,
-          gap: spacing.md,
-          width: "85%",
-          alignSelf: "center",
-        }}
-      >
+      <View style={styles.buttons}>
         <Button
           title={isSaved ? "Remove from Bucket List" : "Save to Bucket List"}
           onPress={handleToggleSave}
@@ -170,3 +111,63 @@ export default function DestinationDetails({ destination }: Props) {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    padding: spacing.lg,
+    flexGrow: 1,
+  },
+  image: {
+    width: "100%",
+    height: 320,
+    borderRadius: spacing.lg,
+  },
+  name: {
+    fontSize: fontSize.screenTitle,
+    fontFamily: fontFamily.title,
+    marginTop: spacing.lg,
+  },
+  locationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: spacing.sm,
+    gap: spacing.xs,
+    marginLeft: spacing.md,
+  },
+  country: {
+    fontSize: fontSize.body,
+  },
+  categoryBadge: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: spacing.lg,
+    marginLeft: spacing.md,
+  },
+  aboutSection: {
+    marginTop: spacing.xl,
+  },
+  aboutTitle: {
+    fontSize: fontSize.sectionTitle,
+    fontFamily: fontFamily.title,
+    marginBottom: spacing.md,
+  },
+  description: {
+    fontSize: fontSize.body,
+    lineHeight: spacing.xxl,
+  },
+  infoSection: {
+    marginTop: spacing.lg,
+    gap: spacing.sm,
+  },
+  infoText: {
+    fontSize: fontSize.body,
+    fontFamily: fontFamily.roovia,
+  },
+  buttons: {
+    marginTop: spacing.lg,
+    gap: spacing.md,
+  },
+});
