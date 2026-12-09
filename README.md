@@ -4,6 +4,8 @@
  
 Roovia is a travel app that helps people discover new destinations, save places they would like to visit, and organize their travel ideas into personalized trip plans. Users can explore destinations, search by name, filter places by category, and save destinations to their bucket list. Signed-in users can create trips, add destinations to them, and edit them later. The app is designed to make it easier for travelers to keep track of places they want to visit and organize them into trips.
  
+**Who it is for:** Roovia is for travel enthusiasts, dreamers, and planners who collect destination ideas from many places and want one app to browse them, save the ones they like, and turn them into trip plans.
+ 
 ## Screenshots
  
 ### Explore and save
@@ -44,19 +46,25 @@ Roovia is a travel app that helps people discover new destinations, save places 
 | Jaqueline Navarro | JaquelineNavarro | Front-End Development | UI Design and QA |
 | Lizbeth Garcia | izbethgarcia | Back-End Development | Front-End Development |
  
+### Contributions
+ 
+- **Nikole Dixon:** Bucket List Tab, Profile Tab, Sign-in, Sign-up, Testing, Pull-to refresh, Logo, Heading, Avatars, & Scrum
+- **Jaqueline Navarro:** Theme, Wireframes, Destination details, Plan Tab, Trip create and edit, & Trip details
+- **Lizbeth Garcia:** Explore Tab, Categories, Supabase, Types, Storage, Schema, Data, Images, & Errors
+
 ## Screens
  
 | Screen | What it does | Route type | File | Wireframes |
 | --- | --- | --- | --- | --- |
-| Explore | List of destinations, search, filter by category, save to bucket list | Tab | `app/(tabs)/index.tsx` | 1, 9, 12 |
-| Destination details | Shows more information about one destination and lets you save it | Dynamic | `app/destination/[id].tsx` | 2 |
-| Bucket list | Shows saved destinations, with a category filter | Tab | `app/(tabs)/bucketList.tsx` | 3, 4 |
-| Plan | Shows your trips with a button to add a new trip | Tab | `app/(tabs)/plan.tsx` | 5 |
-| Create trip | Form to make a new trip, saves to Plan tab | Stack | `app/trip/new.tsx` | 6, 7 |
-| Trip details | Shows the dates, destinations and notes of one trip | Dynamic | `app/trip/[id].tsx` | 8 |
-| Edit trip | Form to change a saved trip's name, dates, destinations and notes | Stack | `app/trip/edit.tsx` | 6, 7 |
-| Profile | Account info, sign out, and light/dark mode toggle | Tab | `app/(tabs)/profile.tsx` | 10, 11 |
-| Sign in / Sign up | Create an account or sign in with email and password | Stack | `app/sign-in.tsx`, `app/sign-up.tsx` | 10, 11 |
+| Explore | List of destinations, search, filter by category, save to bucket list | Tab | `src/app/(tabs)/index.tsx` | 1, 9, 12 |
+| Destination details | Shows more information about one destination and lets you save it | Dynamic | `src/app/destination/[id].tsx` | 2 |
+| Bucket list | Shows saved destinations, with a category filter | Tab | `src/app/(tabs)/bucketList.tsx` | 3, 4 |
+| Plan | Shows your trips with a button to add a new trip | Tab | `src/app/(tabs)/plan.tsx` | 5 |
+| Create trip | Form to make a new trip, saves to Plan tab | Stack | `src/app/trip/new.tsx` | 6, 7 |
+| Trip details | Shows the dates, destinations and notes of one trip | Dynamic | `src/app/trip/[id].tsx` | 8 |
+| Edit trip | Form to change a saved trip's name, dates, destinations and notes | Stack | `src/app/trip/edit.tsx` | 6, 7 |
+| Profile | Account info, sign out, and light/dark mode toggle | Tab | `src/app/(tabs)/profile.tsx` | 10, 11 |
+| Sign in / Sign up | Create an account or sign in with email and password | Stack | `src/app/sign-in.tsx`, `app/sign-up.tsx` | 10, 11 |
  
 Guests can browse Explore and Destination details. Saving destinations and planning trips need an account, and the app sends guests to Profile or Sign in when they try.
  
@@ -129,8 +137,8 @@ This project uses pnpm as its package manager. Please do not use npm or yarn to 
 Run these commands to install the network and offline caching packages. If they are already listed in `package.json`, Expo will keep them at the versions that match your Expo SDK.
  
 ```bash
-pnpm expo install @react-native-community/netinfo
-pnpm expo install @tanstack/react-query @tanstack/react-query-persist-client @tanstack/query-async-storage-persister
+pnpm exec expo install @react-native-community/netinfo
+pnpm exec expo install @tanstack/react-query @tanstack/react-query-persist-client @tanstack/query-async-storage-persister
 ```
  
 ### 4. Set Up Environment Variables
@@ -167,11 +175,10 @@ Expo will start the development server. Follow the instructions in the terminal 
  
 ## Backend: Supabase
  
-Roovia uses [Supabase](https://supabase.com) for sign in and for its database. The app talks to Supabase through one shared client in `lib/supabase.ts`. That client reads the two `.env` values above and stores the login session on the device with AsyncStorage.
+Roovia uses [Supabase](https://supabase.com) for sign in and for its database. The app talks to Supabase through one shared client in `src/lib/supabase.ts`. That client reads the two `.env` values above and stores the login session on the device with AsyncStorage.
  
 ### Authentication
 - Email and password sign up and sign in.
-- If email confirmation is turned on in the Supabase project, a new user sees "Check your email to confirm your account, then sign in." and must click the link before signing in.
 - Passwords must be at least 6 characters.
 - Sign in state is shared with the whole app through `AuthContext`, which also provides `signIn`, `signUp`, `signOut` and `refreshUser`.
 ### Database tables
@@ -242,6 +249,65 @@ The app only uses:
 - **ErrorMessage:** Shows a message when something goes wrong and can give users an option to try again.
 - **FormField, FormErrorSummary and DatePicker:** The building blocks for the Sign in, Sign up, Create trip and Edit trip forms. They show errors next to each field and in a summary at the top.
 - **usePullToRefresh:** The shared hook behind the advanced feature above.
+## Testing
+ 
+### Run the automated tests
+ 
+```bash
+pnpm test
+``` 
+The tests use Jest and React Native Testing Library. They do not need a Supabase connection, because the API layer is mocked.
+ 
+### What the automated tests cover
+ 
+**Screens**
+ 
+| Test file | What it checks |
+| --- | --- |
+| `home.test.tsx` | Explore screen: destination list, search, category filter, and saving a destination. |
+| `bucketList.test.tsx` | Bucket List screen: saved destinations, category filter, and the signed-out prompt. |
+| `destination-details.test.tsx` | Destination details screen: destination information and the save button. |
+| `plan.test.tsx` | Plan screen: trips list, empty state, and the signed-out prompt. |
+| `trip-new.test.tsx` | Create trip form: validation errors and saving a new trip. |
+| `trip-edit.test.tsx` | Edit trip form: loading a saved trip, validation errors, and saving changes. |
+| `trip-details.test.tsx` | Trip details screen: dates, destinations, and notes for one trip. |
+| `sign-in.test.tsx` | Sign in form: validation errors, server errors, and a successful sign in. |
+| `sign-up.test.tsx` | Sign up form: validation errors, password confirmation, and the "Check your email" message. |
+| `profile.test.tsx` | Profile screen: guest view, signed-in account card, dark mode switch, and sign out. |
+ 
+**Components**
+ 
+| Test file | What it checks |
+| --- | --- |
+| `button.test.tsx` | `Button` shows its title, calls `onPress`, and is disabled when told to be. |
+| `error-message.test.tsx` | `ErrorMessage` shows its title and message, and the retry button when `onRetry` is given. |
+| `empty-state.test.tsx` | `EmptyState` shows its title and message, and the button only when both button props are given. |
+ 
+**Hooks, context and helpers**
+ 
+| Test file | What it checks |
+| --- | --- |
+| `useDestinations.test.tsx` | `useDestinations` returns the list of destinations from a mocked `fetchDestinations` call. |
+| `useBucketList.test.tsx` | `useBucketList` returns saved destinations and handles save, remove, and signed-out results. |
+| `AuthContext.test.tsx` | `AuthProvider` sign in, sign up, sign out, and session loading. |
+| `ColorMode.test.tsx` | `ColorModeProvider` switches between light and dark mode and saves the choice on the device. |
+| `query-keys.test.ts` | The query key helpers (such as the trips and bucket items keys) return the expected keys. |
+| `categories.test.ts` | The category list and `getCategoryLabel` return the right labels for destination categories. |
+ 
+### What is tested by hand
+ 
+These areas are checked manually on a phone or emulator, in both light and dark mode:
+ 
+| Area | What we check |
+| --- | --- |
+| Authentication | Sign up, sign in, sign out, and the "Check your email" message when confirmation is on. Form errors show for empty, invalid and mismatched fields. |
+| Explore | Search, category filters, empty results, loading and error states, and saving a destination with a signed-in account. |
+| Bucket list | Saved hearts match between Explore and Bucket List, a failed save rolls back, and guests are sent to Sign in. |
+| Trips | Create, view and edit a trip, including form errors, the 500 character notes limit, and an end date that must be after the start date. |
+| Pull to refresh | Each screen listed in the Pull to Refresh table reloads its data. |
+| Accessibility | Touch targets of at least 48 x 48, color contrast, screen reader labels, and text at 200% size (see Known Issues #163, #164 and #166 for the problems found). |
+| User acceptance testing | Classmates tried the app and gave feedback. See file: `docs/uat.md` |
+ 
 ## Known Issues
  
 | Issue | Title | Owner | Status | Why, and what happens next |
@@ -258,6 +324,9 @@ The app only uses:
 | #166 | Shared header app name is cut off at 200% | Unassigned | Backlog | Accessibility issue remains unresolved. Adjust the shared header to support large text. |
  
 These issues remain in the project backlog for future improvements, as Sprint 4 is the final sprint of the project.
+
+## Limitations
+ - Destinations are limited to the 20 that are already in the app
  
 ## Git Workflow
  
