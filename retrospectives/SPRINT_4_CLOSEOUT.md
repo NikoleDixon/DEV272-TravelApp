@@ -50,7 +50,7 @@ The team completed UAT, fixed multiple bugs, improved the user experience, expan
 | — | Add offline support and improve root layout theming | Nikole | #171 | Jaqueline |
 | — | Update app logo and remove default Expo assets | Nikole | #172 | Jaqueline |
 | — | Fix ESLint warnings and errors | Nikole | #173 | Jaqueline |
-
+| — | fix: polish fix all styling to be consistent| Nikole | #174 | Jaqueline |
 ## 3. Unfinished or carried over
 
 | Issue | Title | Owner | Status | Why, and what happens next |
@@ -145,7 +145,7 @@ These issues remain in the project backlog for future improvements, as Sprint 4 
 | Member | Hours | Focus                  |
 | ------ | ----- | ---------------------- |
 | Lizbeth | 10 | Explore tab bug fixes, Quality and Testing validation |
-| Jaqueline | TBD | UAT, trip functionality bug fixes, accessibility, component tests, documentation, and final presentation |
+| Jaqueline | 25 | UAT, trip functionality bug fixes, accessibility, component tests, documentation, and final presentation |
 | Nikole | 20 | Polish, regression checklist, UAT, bug fixes, readme, presentation
 
 ## 8. Regression checklist results
