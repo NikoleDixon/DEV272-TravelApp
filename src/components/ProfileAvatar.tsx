@@ -205,11 +205,11 @@ export default function ProfileAvatar() {
 const styles = StyleSheet.create({
   wrap: {
     alignItems: "center",
-    maxWidth: 110,
+    maxWidth: spacing.xxxxxxl,
   },
   avatar: {
-    width: 64,
-    height: 64,
+    width: spacing.xxxxl,
+    height: spacing.xxxxl,
     borderRadius: spacing.lg,
     borderWidth: 1,
     overflow: "hidden",
@@ -264,14 +264,14 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   option: {
-    width: 68,
-    height: 68,
+    width: spacing.xxxxl,
+    height: spacing.xxxxl,
     borderRadius: spacing.lg,
     borderWidth: 3,
     overflow: "hidden",
   },
   cancelButton: {
-    minHeight: 60,
+    minHeight: spacing.xxxxl,
     alignItems: "center",
     justifyContent: "center",
   },

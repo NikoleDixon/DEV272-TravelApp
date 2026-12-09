@@ -37,6 +37,10 @@ export const spacing = {
   lg: 16,
   xl: 24,
   xxl: 32,
+  xxxl: 48,
+  xxxxl: 64,
+  xxxxxl: 80,
+  xxxxxxl: 100,
 };
 
 export const fontSize = {

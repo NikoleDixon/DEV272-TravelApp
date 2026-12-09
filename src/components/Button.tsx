@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from "react-native";
 import { useColorMode } from "../context/ColorMode";
-import { colors } from "../design/themes";
+import { colors, fontSize, spacing } from "../design/themes";
 
 type ButtonProps = {
   title: string;
@@ -30,15 +30,15 @@ export function Button({ title, onPress, disabled = false }: ButtonProps) {
 
 const styles = StyleSheet.create({
   button: {
-    padding: 12,
-    minHeight: 48,
-    minWidth: 48,
-    borderRadius: 8,
+    padding: spacing.md,
+    minHeight: spacing.xxxl,
+    minWidth: spacing.xxxl,
+    borderRadius: spacing.lg,
     alignItems: "center",
     justifyContent: "center",
   },
 
   buttonText: {
-    fontSize: 16,
+    fontSize: fontSize.body,
   },
 });

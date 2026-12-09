@@ -48,7 +48,8 @@ jest.mock("react-native-safe-area-context", () => ({
 }));
 
 jest.mock("@/components/DatePicker", () => {
-  const { Pressable, Text } = require("react-native");
+  const { Pressable, Text } =
+    jest.requireActual<typeof import("react-native")>("react-native");
 
   return function MockDatePicker({
     label,

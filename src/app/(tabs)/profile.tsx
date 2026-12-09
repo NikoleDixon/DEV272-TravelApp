@@ -268,13 +268,10 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     padding: spacing.xl,
-    paddingBottom: spacing.xxl,
   },
   sectionTitle: {
     fontSize: fontSize.sectionTitle,
     fontFamily: fontFamily.title,
-    marginTop: spacing.sm,
-    marginBottom: spacing.md,
   },
   caption: {
     fontSize: fontSize.caption,
@@ -291,16 +288,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   logoBox: {
-    width: 64,
-    height: 64,
+    width: spacing.xxxxl,
+    height: spacing.xxxxl,
     borderRadius: spacing.lg,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   logo: {
-    width: 80,
-    height: 80,
+    width: spacing.xxxxxl,
+    height: spacing.xxxxxl,
   },
   brandName: {
     fontSize: fontSize.screenTitle,
@@ -348,7 +345,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     padding: spacing.lg,
-    minHeight: 64,
+    minHeight: spacing.xxxxl,
   },
   settingText: {
     flex: 1,
@@ -374,8 +371,8 @@ const styles = StyleSheet.create({
   outlineButton: {
     flexDirection: "row",
     gap: spacing.sm,
-    minHeight: 48,
-    minWidth: 48,
+    minHeight: spacing.xxxl,
+    minWidth: spacing.xxxl,
     padding: spacing.md,
     borderWidth: 2,
     borderRadius: spacing.lg,

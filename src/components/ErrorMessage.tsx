@@ -1,6 +1,6 @@
 import { Text, View } from "react-native";
 import { useColorMode } from "../context/ColorMode";
-import { colors } from "../design/themes";
+import { colors, fontSize, spacing } from "../design/themes";
 import { Button } from "./Button";
 
 type ErrorMessageProps = {
@@ -20,13 +20,13 @@ export default function ErrorMessage({
       style={{
         alignItems: "center",
         justifyContent: "center",
-        padding: 24,
-        gap: 12,
+        padding: spacing.xl,
+        gap: spacing.md,
       }}
     >
       <Text
         style={{
-          fontSize: 22,
+          fontSize: fontSize.sectionTitle,
           fontWeight: "bold",
           color: theme.errorTextColor,
           textAlign: "center",
@@ -36,10 +36,10 @@ export default function ErrorMessage({
       </Text>
       <Text
         style={{
-          fontSize: 16,
+          fontSize: fontSize.body,
           color: theme.secondaryText,
           textAlign: "center",
-          lineHeight: 24,
+          lineHeight: spacing.xl,
         }}
       >
         {message}

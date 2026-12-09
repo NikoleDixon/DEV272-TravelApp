@@ -1,8 +1,8 @@
 //Reusable card to display each destination included in a trip.
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useColorMode } from "@/context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 type TripDestinationCardProps = {
   name: string;
@@ -48,7 +48,7 @@ export default function TripDestinationCard({
       </View>
       <Ionicons
         name="chevron-forward"
-        size={24}
+        size={spacing.xl}
         color={theme.secondaryText}
         accessible={false}
       />
@@ -60,13 +60,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: spacing.md,
-    borderRadius: 12,
+    borderRadius: spacing.lg,
     borderWidth: 1,
   },
   image: {
-    width: 64,
-    height: 64,
-    borderRadius: 8,
+    width: spacing.xxxxl,
+    height: spacing.xxxxl,
+    borderRadius: spacing.lg,
     marginRight: spacing.md,
   },
   info: {

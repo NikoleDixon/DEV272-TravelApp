@@ -1,9 +1,9 @@
 import { useColorMode } from "@/context/ColorMode";
-import { colors } from "@/design/themes";
+import { colors, fontSize, spacing } from "@/design/themes";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { Tabs } from "expo-router";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 export default function TabLayout() {
   const { colorMode } = useColorMode();
@@ -17,27 +17,13 @@ export default function TabLayout() {
         options={{
           title: "Explore",
           headerTitle: () => (
-            <View
-              style={{
-                display: "flex",
-                flexDirection: "row",
-                justifyContent: "flex-start",
-                alignItems: "center",
-              }}
-            >
+            <View style={styles.headerContainer}>
               <Image
                 source={require("@/assets/images/roovialogo.svg")}
-                style={{ width: 30, height: 30 }}
+                style={styles.logo}
                 tintColor={theme.btnBackground}
               />
-              <Text
-                style={{
-                  color: theme.mainText,
-                  fontSize: 14,
-                  fontWeight: "600",
-                  padding: 10,
-                }}
-              >
+              <Text style={[styles.appName, { color: theme.mainText }]}>
                 Roovia
               </Text>
             </View>
@@ -61,27 +47,13 @@ export default function TabLayout() {
         options={{
           title: "Bucket List",
           headerTitle: () => (
-            <View
-              style={{
-                display: "flex",
-                flexDirection: "row",
-                justifyContent: "flex-start",
-                alignItems: "center",
-              }}
-            >
+            <View style={styles.headerContainer}>
               <Image
                 source={require("@/assets/images/roovialogo.svg")}
-                style={{ width: 30, height: 30 }}
+                style={styles.logo}
                 tintColor={theme.btnBackground}
               />
-              <Text
-                style={{
-                  color: theme.mainText,
-                  fontSize: 14,
-                  fontWeight: "600",
-                  padding: 10,
-                }}
-              >
+              <Text style={[styles.appName, { color: theme.mainText }]}>
                 Roovia
               </Text>
             </View>
@@ -105,27 +77,13 @@ export default function TabLayout() {
         options={{
           title: "Plan",
           headerTitle: () => (
-            <View
-              style={{
-                display: "flex",
-                flexDirection: "row",
-                justifyContent: "flex-start",
-                alignItems: "center",
-              }}
-            >
+            <View style={styles.headerContainer}>
               <Image
                 source={require("@/assets/images/roovialogo.svg")}
-                style={{ width: 30, height: 30 }}
+                style={styles.logo}
                 tintColor={theme.btnBackground}
               />
-              <Text
-                style={{
-                  color: theme.mainText,
-                  fontSize: 14,
-                  fontWeight: "600",
-                  padding: 10,
-                }}
-              >
+              <Text style={[styles.appName, { color: theme.mainText }]}>
                 Roovia
               </Text>
             </View>
@@ -149,27 +107,13 @@ export default function TabLayout() {
         options={{
           title: "Profile",
           headerTitle: () => (
-            <View
-              style={{
-                display: "flex",
-                flexDirection: "row",
-                justifyContent: "flex-start",
-                alignItems: "center",
-              }}
-            >
+            <View style={styles.headerContainer}>
               <Image
                 source={require("@/assets/images/roovialogo.svg")}
-                style={{ width: 30, height: 30 }}
+                style={styles.logo}
                 tintColor={theme.btnBackground}
               />
-              <Text
-                style={{
-                  color: theme.mainText,
-                  fontSize: 14,
-                  fontWeight: "600",
-                  padding: 10,
-                }}
-              >
+              <Text style={[styles.appName, { color: theme.mainText }]}>
                 Roovia
               </Text>
             </View>
@@ -189,3 +133,21 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+// Styles that stay the same in light and dark mode
+const styles = StyleSheet.create({
+  // The row that holds the logo and app name
+  headerContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  logo: {
+    width: spacing.xxl,
+    height: spacing.xxl,
+  },
+  appName: {
+    fontSize: fontSize.caption,
+    fontWeight: "600",
+    padding: spacing.md,
+  },
+});
