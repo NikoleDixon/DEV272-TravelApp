@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, StyleSheet, Text, View, Image } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useColorMode } from "../context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "../design/themes";
 
@@ -59,7 +59,7 @@ export default function TripCard({
         >
           <Ionicons
             name="image-outline"
-            size={32}
+            size={spacing.xxl}
             color={theme.secondaryText}
           />
         </View>
@@ -97,13 +97,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: spacing.md,
-    borderRadius: 12,
+    borderRadius: spacing.lg,
     borderWidth: 1,
   },
   image: {
-    width: 64,
-    height: 64,
-    borderRadius: 8,
+    width: spacing.xxxxl,
+    height: spacing.xxxxl,
+    borderRadius: spacing.lg,
     marginRight: spacing.md,
     alignItems: "center",
     justifyContent: "center",

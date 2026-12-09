@@ -167,15 +167,9 @@ export default function SignIn() {
         accessibilityRole="link"
         accessibilityLabel="Sign up"
       >
-        <Text style={{ color: theme.mainText, fontSize: fontSize.body }}>
+        <Text style={[styles.switchText, { color: theme.mainText }]}>
           Don&#39;t have an account?{" "}
-          <Text
-            style={{
-              color: theme.highlightColor,
-              fontWeight: "bold",
-              textDecorationLine: "underline",
-            }}
-          >
+          <Text style={[styles.signUpText, { color: theme.highlightColor }]}>
             Sign up
           </Text>
         </Text>
@@ -190,9 +184,9 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxl,
   },
   backButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: spacing.xxxl,
+    height: spacing.xxxl,
+    borderRadius: spacing.lg,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -202,17 +196,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     marginBottom: spacing.xl,
   },
-  logoBox: {
-    width: 64,
-    height: 64,
-    borderRadius: 16,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   logo: {
-    width: 80,
-    height: 80,
+    width: spacing.xxxxxl,
+    height: spacing.xxxxxl,
   },
   brandName: {
     fontSize: fontSize.screenTitle,
@@ -234,9 +220,16 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   switchLink: {
-    minHeight: 48,
+    minHeight: spacing.xxxl,
     alignItems: "center",
     justifyContent: "center",
     marginTop: spacing.xl,
+  },
+  switchText: {
+    fontSize: fontSize.body,
+  },
+  signUpText: {
+    fontWeight: "bold",
+    textDecorationLine: "underline",
   },
 });

@@ -18,10 +18,10 @@ import { router } from "expo-router";
 import {
   FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
-  ScrollView,
 } from "react-native";
 
 function TripCardItem({ trip }: { trip: Trip }) {
@@ -295,9 +295,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   emptyStateIcon: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: spacing.xxxxxxl,
+    height: spacing.xxxxxxl,
+    borderRadius: spacing.xl,
     borderWidth: 1,
     borderStyle: "dashed",
     alignItems: "center",
@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
   },
   exploreLink: {
     alignItems: "center",
-    minHeight: 48,
+    minHeight: spacing.xxxl,
     justifyContent: "center",
   },
   exploreLinkText: {
