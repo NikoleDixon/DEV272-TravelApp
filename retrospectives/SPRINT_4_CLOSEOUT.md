@@ -150,14 +150,14 @@ These issues remain in the project backlog for future improvements, as Sprint 4 
 
 ## 8. Regression checklist results
 
-- [x]  Cold start on iOS and Android (or Expo Go on both if that is what you have)
-- [x]  Every screen opens; every tab; back navigation from every detail
-- [x]  Every list: loading, empty, error states visible (airplane mode)
-- [x]  Every form: rejects bad input with messages; accepts good input; server error surfaces
-- [x]  Advanced feature works on a real phone, permission denied path included
-- [x]  No console.error or LogBox warnings during the smoke test
-- [x]  pnpm lint && pnpm format:check && pnpm exec tsc --noEmit && pnpm test green
-- [x]  README setup works on a clean clone
+- ✅ Cold start on iOS and Android (or Expo Go on both if that is what you have)
+- ✅ Every screen opens; every tab; back navigation from every detail
+- ✅ Every list: loading, empty, error states visible (airplane mode)
+- ✅ Every form: rejects bad input with messages; accepts good input; server error surfaces
+- ✅ Advanced feature works on a real phone, permission denied path included
+- ✅ No console.error or LogBox warnings during the smoke test
+- ✅ pnpm lint && pnpm format:check && pnpm exec tsc --noEmit && pnpm test green
+- ✅ README setup works on a clean clone
 
 ## 9. Whole-project retrospective
 
