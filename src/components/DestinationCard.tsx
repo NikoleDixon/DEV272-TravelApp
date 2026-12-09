@@ -1,7 +1,7 @@
 import { FontAwesome } from "@expo/vector-icons";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useColorMode } from "../context/ColorMode";
-import { colors } from "../design/themes";
+import { colors, fontSize, spacing } from "../design/themes";
 
 type DestinationCardProps = {
   name: string;
@@ -71,7 +71,7 @@ export default function DestinationCard({
       >
         <FontAwesome
           name={isSaved ? "heart" : "heart-o"}
-          size={24}
+          size={spacing.xl}
           color={theme.errorTextColor}
         />
       </Pressable>
@@ -82,41 +82,41 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 12,
-    borderRadius: 12,
+    padding: spacing.md,
+    borderRadius: spacing.lg,
     borderWidth: 1,
   },
   image: {
-    width: 80,
-    height: 80,
-    borderRadius: 8,
+    width: spacing.xxxxxl,
+    height: spacing.xxxxxl,
+    borderRadius: spacing.lg,
   },
   info: {
-    marginLeft: 12,
+    marginLeft: spacing.md,
     flex: 1,
   },
   name: {
-    fontSize: 18,
+    fontSize: fontSize.label,
     fontWeight: "600",
   },
   country: {
-    fontSize: 14,
-    marginTop: 4,
+    fontSize: fontSize.body,
+    marginTop: spacing.xs,
   },
   categoryChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: spacing.lg,
     alignSelf: "flex-start",
-    marginTop: 8,
+    marginTop: spacing.sm,
   },
   categoryText: {
-    fontSize: 12,
+    fontSize: fontSize.body,
     fontWeight: "500",
   },
   saveButton: {
-    minWidth: 48,
-    minHeight: 48,
+    minWidth: spacing.xxxl,
+    minHeight: spacing.xxxl,
     alignItems: "center",
     justifyContent: "center",
   },

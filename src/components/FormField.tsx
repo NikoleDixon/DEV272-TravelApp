@@ -89,11 +89,11 @@ const styles = StyleSheet.create({
   inputBox: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 12,
+    borderRadius: spacing.lg,
   },
   input: {
-    flex: 1, // take all the space the icon does not use
-    minHeight: 48,
+    flex: 1,
+    minHeight: spacing.xxxl,
     paddingHorizontal: spacing.md,
     fontSize: fontSize.label,
   },

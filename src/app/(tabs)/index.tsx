@@ -272,16 +272,16 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    minHeight: 48,
+    minHeight: spacing.xxxl,
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: spacing.lg,
     paddingHorizontal: spacing.lg,
     fontSize: fontSize.body,
   },
   clearButton: {
-    minHeight: 48,
+    minHeight: spacing.xxxl,
     paddingHorizontal: spacing.lg,
-    borderRadius: 16,
+    borderRadius: spacing.lg,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -294,6 +294,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
   },
   cardSeparator: {
-    height: spacing.lg,
+    height: spacing.md,
   },
 });
