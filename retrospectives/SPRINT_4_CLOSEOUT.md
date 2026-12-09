@@ -130,6 +130,8 @@ These issues remain in the project backlog for future improvements, as Sprint 4 
 - Jaqueline to Nikole and Lizbeth — For taking the time to review, test, and approve my PRs, always being responsive in the team chat, and helping me whenever I had questions.
 - Jaqueline to Nikole — For organizing the team's tasks, taking the initiative to guide us throughout the entire project, and always keeping the team on track.
 - Jaqueline to Nikole and Lizbeth — For always giving their best, showing dedication throughout the project, and even working late to make sure all tasks were completed on time.
+- Nikole to Jaqueline - Great job doing the presentation! it looks very polished.
+- Nikole to Jaqueline - Thank you for working so hard to review all of my PRs
 
 **Action items for next sprint**
 - Not applicable. Sprint 4 is the final sprint of the project.
@@ -143,9 +145,19 @@ These issues remain in the project backlog for future improvements, as Sprint 4 
 | Member | Hours | Focus                  |
 | ------ | ----- | ---------------------- |
 | Lizbeth | 10 | Explore tab bug fixes, Quality and Testing validation |
-| Jaqueline   | TBD | UAT, trip functionality bug fixes, accessibility, component tests, documentation, and final presentation |
+| Jaqueline | TBD | UAT, trip functionality bug fixes, accessibility, component tests, documentation, and final presentation |
+| Nikole | 20 | Polish, regression checklist, UAT, bug fixes, readme, presentation
 
 ## 8. Regression checklist results
+
+- [x]  Cold start on iOS and Android (or Expo Go on both if that is what you have)
+- [x]  Every screen opens; every tab; back navigation from every detail
+- [x]  Every list: loading, empty, error states visible (airplane mode)
+- [x]  Every form: rejects bad input with messages; accepts good input; server error surfaces
+- [x]  Advanced feature works on a real phone, permission denied path included
+- [x]  No console.error or LogBox warnings during the smoke test
+- [x]  pnpm lint && pnpm format:check && pnpm exec tsc --noEmit && pnpm test green
+- [x]  README setup works on a clean clone
 
 ## 9. Whole-project retrospective
 
