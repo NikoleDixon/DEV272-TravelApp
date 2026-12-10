@@ -20,6 +20,7 @@ type BucketListContextType = {
   savedIds: string[]; // destination ids that are saved
   isSignedIn: boolean;
   loading: boolean; // true while we check the user and load the list
+  loadError: string; // empty when there is no problem
   toggleSave: (destinationId: string) => Promise<ToggleResult>;
 };
 
@@ -39,6 +40,7 @@ export function BucketListProvider({
   // needs the row id, and the screens need the destination id.
   const [items, setItems] = useState<BucketItem[]>([]);
   const [loadingItems, setLoadingItems] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   // Remembers which destinations are being saved right now,
   // so a double tap does not add the same one twice.
@@ -65,6 +67,8 @@ export function BucketListProvider({
     async function loadItems() {
       if (!authChecked) return;
 
+      setLoadError(""); // clear any old error
+
       // Signed out: the list is empty
       if (!userId) {
         setItems([]);
@@ -77,8 +81,8 @@ export function BucketListProvider({
       try {
         const rows = await fetchBucketItems(userId);
         setItems(rows);
-      } catch (error) {
-        console.log("Could not load bucket items:", error);
+      } catch {
+        setLoadError("Could not load your bucket list.");
       }
 
       setLoadingItems(false);
@@ -114,8 +118,7 @@ export function BucketListProvider({
       }
 
       return "ok";
-    } catch (error) {
-      console.log("Bucket list error:", error);
+    } catch {
       return "error";
     } finally {
       // Always runs, even after an error
@@ -129,6 +132,7 @@ export function BucketListProvider({
         savedIds: items.map((item) => item.destination_id),
         isSignedIn: userId !== null,
         loading: !authChecked || loadingItems,
+        loadError,
         toggleSave,
       }}
     >

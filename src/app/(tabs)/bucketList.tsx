@@ -1,23 +1,35 @@
-import { Href, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useState } from "react";
-import {
-  FlatList,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Button } from "../../components/Button";
+import CategoryFilter from "../../components/CategoryFilter";
 import DestinationCard from "../../components/DestinationCard";
 import ErrorMessage from "../../components/ErrorMessage";
 import LoadingSkeleton from "../../components/LoadingSkeleton";
 import { categories, getCategoryLabel } from "../../constants/categories";
 import { useColorMode } from "../../context/ColorMode";
-import { colors } from "../../design/themes";
+import { colors, fontFamily, fontSize, spacing } from "../../design/themes";
 import { useBucketList } from "../../hooks/useBucketList";
 import { useDestinations } from "../../hooks/useDestinations";
 import { usePullToRefresh } from "../../hooks/usePullToRefresh";
+
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  return (
+    <View style={styles.container}>
+      <ErrorMessage
+        title="Unable to load your bucket list"
+        message={error.message || "Something went wrong. Please try again."}
+        onRetry={retry}
+      />
+    </View>
+  );
+}
 
 export default function BucketList() {
   const router = useRouter();
@@ -29,6 +41,8 @@ export default function BucketList() {
     data,
     isLoading,
     isError,
+    isPending,
+    fetchStatus,
     refetch: refetchDestinations,
   } = useDestinations();
 
@@ -38,9 +52,20 @@ export default function BucketList() {
     isSignedIn,
     loading: savedLoading,
     isError: savedError,
+    savedOfflineNoData,
     refetch: refetchSavedItems,
     toggleSave,
   } = useBucketList();
+
+  // Offline with nothing cached: the query is paused, not failed, so
+  // isError stays false and isLoading is false. Catch it here so we show
+  // a readable message instead of an empty list. Covers both the
+  // destinations and the saved items.
+  const isOfflineNoData =
+    (isPending && fetchStatus === "paused") || savedOfflineNoData;
+
+  // A failed refresh should not hide data we already have cached.
+  const hasLoadError = (isError && !data) || savedError || isOfflineNoData;
 
   // Pull to refresh: reloads destinations and the saved list.
   // Must stay above the early returns below (hooks can't run after a return).
@@ -97,9 +122,10 @@ export default function BucketList() {
     );
   }
 
-  // Show an error message if destinations fail to load.
+  // Show an error message if destinations fail to load, or if we are
+  // offline with nothing saved on the device.
   // It is a ScrollView so the user can pull down to try again.
-  if (isError || savedError) {
+  if (hasLoadError) {
     return (
       <ScrollView
         {...refreshProps}
@@ -111,8 +137,14 @@ export default function BucketList() {
         </Text>
 
         <ErrorMessage
-          title="Unable to load destinations"
-          message="Please try again later or pull down to try again."
+          title={
+            isOfflineNoData ? "You're offline" : "Unable to load destinations"
+          }
+          message={
+            isOfflineNoData
+              ? "Connect to the internet, then pull down to try again."
+              : "Please try again later or pull down to try again."
+          }
           onRetry={() => {
             void Promise.all([refetchDestinations(), refetchSavedItems()]);
           }}
@@ -143,10 +175,7 @@ export default function BucketList() {
           </Text>
 
           <View style={styles.signInButton}>
-            <Button
-              title="Sign in"
-              onPress={() => router.push("/sign-in" as Href)} // TODO: remove "as Href" after sign-in is merged
-            />
+            <Button title="Sign in" onPress={() => router.push("/sign-in")} />
           </View>
         </View>
       </ScrollView>
@@ -160,39 +189,13 @@ export default function BucketList() {
       <Text style={[styles.subtitle, { color: theme.secondaryText }]}>
         Your next adventure awaits!
       </Text>
-      {/* Display category filters. */}
-      <View style={styles.categoryContainer}>
-        {categories.map((category) => (
-          <Pressable
-            key={category.value}
-            style={[
-              styles.categoryChip,
-              {
-                backgroundColor:
-                  selectedCategory === category.value
-                    ? theme.btnBackground
-                    : theme.elementBackground,
-                borderColor: theme.inputBorder,
-              },
-            ]}
-            onPress={() => setSelectedCategory(category.value)}
-          >
-            <Text
-              style={[
-                styles.categoryText,
-                {
-                  color:
-                    selectedCategory === category.value
-                      ? theme.btnText
-                      : theme.mainText,
-                },
-              ]}
-            >
-              {category.label}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+
+      {/* Display category filters (shared with the Explore screen). */}
+      <CategoryFilter
+        categories={categories}
+        selected={selectedCategory}
+        onSelect={setSelectedCategory}
+      />
 
       {/* Show the selected category and number of results. */}
       <View style={styles.resultsHeading}>
@@ -270,69 +273,50 @@ export default function BucketList() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
+    padding: spacing.xl,
   },
   scrollContent: {
     flexGrow: 1,
-    padding: 20,
+    padding: spacing.xl,
   },
   title: {
-    fontSize: 28,
     fontWeight: "bold",
-    marginBottom: 8,
+    marginBottom: spacing.sm,
+    fontSize: fontSize.screenTitle,
+    fontFamily: fontFamily.title,
   },
   subtitle: {
-    fontSize: 18,
-    marginBottom: 10,
-  },
-  categoryContainer: {
-    height: 64,
-    flexDirection: "row",
-    gap: 8,
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  categoryChip: {
-    width: 76,
-    height: 44,
-    flexShrink: 0,
-    borderWidth: 1,
-    borderRadius: 30,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  categoryText: {
-    fontSize: 16,
-    fontWeight: "600",
-    textAlign: "center",
+    fontSize: fontSize.label,
+    marginBottom: spacing.md,
   },
   resultsHeading: {
-    height: 40,
+    height: spacing.xxxl,
     flexShrink: 0,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: spacing.lg,
   },
   resultsTitle: {
-    fontSize: 22,
-    lineHeight: 28,
+    fontSize: fontSize.sectionTitle,
+    lineHeight: spacing.xxl,
     fontWeight: "bold",
+    fontFamily: fontFamily.title,
   },
   resultsCount: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: fontSize.caption,
+    lineHeight: spacing.xxl,
   },
   saveError: {
-    fontSize: 14,
-    marginBottom: 8,
+    fontSize: fontSize.caption,
+    marginBottom: spacing.sm,
   },
   listContainer: {
     flexGrow: 1,
-    paddingBottom: 20,
+    paddingBottom: spacing.xl,
   },
   cardSeparator: {
-    height: 16,
+    height: spacing.md,
   },
   emptyContainer: {
     flex: 1,
@@ -340,17 +324,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: fontSize.sectionTitle,
     fontWeight: "600",
     textAlign: "center",
+    fontFamily: fontFamily.title,
   },
   emptyMessage: {
-    fontSize: 14,
+    fontSize: fontSize.caption,
     textAlign: "center",
-    marginTop: 8,
+    marginTop: spacing.sm,
   },
   signInButton: {
     alignSelf: "stretch", // makes the button fill the width
-    marginTop: 16,
+    marginTop: spacing.lg,
   },
 });

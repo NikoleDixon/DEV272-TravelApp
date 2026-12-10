@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/Button";
 import ErrorMessage from "@/components/ErrorMessage";
+import ProfileAvatar from "@/components/ProfileAvatar";
 import { useAuth } from "@/context/AuthContext";
 import { useColorMode } from "@/context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
@@ -19,6 +20,24 @@ import {
   View,
 } from "react-native";
 import ScreenHeader from "../../components/ScreenHeader";
+
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  return (
+    <View style={styles.flex}>
+      <ErrorMessage
+        title="Unable to load your profile"
+        message={error.message || "Something went wrong. Please try again."}
+        onRetry={retry}
+      />
+    </View>
+  );
+}
 
 export default function ProfileScreen() {
   const { colorMode, setColorMode } = useColorMode();
@@ -91,7 +110,7 @@ export default function ProfileScreen() {
       {/* Screen header */}
       <ScreenHeader
         title="Profile"
-        subtitle={isSignedIn ? "Roovia" : "You are browsing as a guest"}
+        subtitle={isSignedIn ? "" : "You are browsing as a guest"}
       />
 
       {isSignedIn ? (
@@ -110,21 +129,9 @@ export default function ProfileScreen() {
               },
             ]}
           >
-            <View
-              style={[
-                styles.avatar,
-                {
-                  backgroundColor: theme.placeholderBackground,
-                  borderColor: theme.mainText,
-                },
-              ]}
-            >
-              <Ionicons
-                name="person-outline"
-                size={28}
-                color={theme.mainText}
-              />
-            </View>
+            {/* Tap the picture to change it */}
+            <ProfileAvatar />
+
             <View style={styles.accountText}>
               <Text style={[styles.caption, { color: theme.secondaryText }]}>
                 Signed in as
@@ -261,20 +268,17 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     padding: spacing.xl,
-    paddingBottom: spacing.xxl,
   },
   sectionTitle: {
     fontSize: fontSize.sectionTitle,
     fontFamily: fontFamily.title,
-    marginTop: spacing.sm,
-    marginBottom: spacing.md,
   },
   caption: {
     fontSize: fontSize.caption,
   },
   card: {
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: spacing.lg,
     marginBottom: spacing.xl,
   },
 
@@ -284,16 +288,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   logoBox: {
-    width: 64,
-    height: 64,
-    borderRadius: 16,
+    width: spacing.xxxxl,
+    height: spacing.xxxxl,
+    borderRadius: spacing.lg,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   logo: {
-    width: 80,
-    height: 80,
+    width: spacing.xxxxxl,
+    height: spacing.xxxxxl,
   },
   brandName: {
     fontSize: fontSize.screenTitle,
@@ -309,7 +313,7 @@ const styles = StyleSheet.create({
   },
   guestMessage: {
     fontSize: fontSize.label,
-    lineHeight: 24,
+    lineHeight: spacing.xl,
     textAlign: "center",
     marginTop: spacing.sm,
     marginBottom: spacing.xl,
@@ -326,14 +330,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
   },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   accountText: {
     flex: 1,
   },
@@ -349,7 +345,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     padding: spacing.lg,
-    minHeight: 64,
+    minHeight: spacing.xxxxl,
   },
   settingText: {
     flex: 1,
@@ -375,16 +371,15 @@ const styles = StyleSheet.create({
   outlineButton: {
     flexDirection: "row",
     gap: spacing.sm,
-    minHeight: 48,
-    minWidth: 48,
+    minHeight: spacing.xxxl,
+    minWidth: spacing.xxxl,
     padding: spacing.md,
     borderWidth: 2,
-    borderRadius: 8,
+    borderRadius: spacing.lg,
     alignItems: "center",
     justifyContent: "center",
   },
   outlineButtonText: {
     fontSize: fontSize.body,
-    fontWeight: "600",
   },
 });

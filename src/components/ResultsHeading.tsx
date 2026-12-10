@@ -1,5 +1,5 @@
 import { useColorMode } from "@/context/ColorMode";
-import { colors, fontSize, spacing } from "@/design/themes";
+import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
 import { StyleSheet, Text, View } from "react-native";
 
 type ResultsHeadingProps = {
@@ -34,8 +34,10 @@ const styles = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
-    fontSize: fontSize.sectionTitle,
+    fontSize: 22,
+    lineHeight: 28,
     fontWeight: "bold",
+    fontFamily: fontFamily.title,
   },
   count: {
     fontSize: fontSize.caption,

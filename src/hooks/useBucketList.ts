@@ -29,20 +29,30 @@ export function useBucketList() {
 
   // Read: the saved rows for this user (an empty list while signed out)
   const {
-    data: items = [],
+    data: savedData,
     isLoading,
     isError,
+    isPending,
+    fetchStatus,
     refetch: refetchSavedItems,
   } = useBucketItems(userId);
+  const items = savedData ?? [];
+
+  // Offline with nothing cached: the query is paused, not failed, so isError
+  // stays false and isLoading is false. Screens use this to show an offline
+  // message instead of an empty list. (A query that is switched off while
+  // signed out has fetchStatus "idle", so it is not caught here.)
+  const savedOfflineNoData = isPending && fetchStatus === "paused";
 
   // All destinations (the same cached data Explore uses, so no extra fetch).
   // We match these against the saved ids instead of relying on the joined
   // `destinations` column on each saved row.
   const {
-    data: allDestinations = [],
+    data: destinationsData,
     isLoading: destinationsLoading,
     isError: destinationsError,
   } = useDestinations();
+  const allDestinations = destinationsData ?? [];
 
   // Remembers which destinations are saving right now,
   // so a double tap does not run twice.
@@ -76,8 +86,7 @@ export function useBucketList() {
       }
 
       return "ok";
-    } catch (error) {
-      console.log("Bucket list error:", error);
+    } catch {
       return "error";
     } finally {
       busyIds.current.delete(destinationId);
@@ -96,7 +105,11 @@ export function useBucketList() {
     isSignedIn: userId !== null,
     loading:
       authLoading || (userId !== null && (isLoading || destinationsLoading)),
-    isError: isError || destinationsError,
+    // A failed refresh should not count as an error while we still have
+    // cached data to show.
+    isError:
+      (isError && !savedData) || (destinationsError && !destinationsData),
+    savedOfflineNoData,
     refetch: refetchSavedItems,
     toggleSave,
   };

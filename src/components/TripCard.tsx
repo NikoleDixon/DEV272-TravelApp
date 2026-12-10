@@ -1,5 +1,5 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useColorMode } from "../context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "../design/themes";
 
@@ -16,6 +16,7 @@ type TripCardProps = {
   startDate: string | null;
   endDate: string | null;
   destinationNames: string[];
+  imageUrl?: string | null;
   onPress: () => void;
 };
 
@@ -24,6 +25,7 @@ export default function TripCard({
   startDate,
   endDate,
   destinationNames,
+  imageUrl,
   onPress,
 }: TripCardProps) {
   const { colorMode } = useColorMode();
@@ -42,11 +44,26 @@ export default function TripCard({
         },
       ]}
     >
-      <View
-        style={[styles.image, { backgroundColor: theme.placeholderBackground }]}
-      >
-        <Ionicons name="image-outline" size={32} color={theme.secondaryText} />
-      </View>
+      {imageUrl ? (
+        <Image
+          source={{ uri: imageUrl }}
+          style={styles.image}
+          resizeMode="cover"
+        />
+      ) : (
+        <View
+          style={[
+            styles.image,
+            { backgroundColor: theme.placeholderBackground },
+          ]}
+        >
+          <Ionicons
+            name="image-outline"
+            size={spacing.xxl}
+            color={theme.secondaryText}
+          />
+        </View>
+      )}
 
       <View style={styles.info}>
         <Text style={[styles.title, { color: theme.mainText }]}>{title}</Text>
@@ -80,13 +97,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: spacing.md,
-    borderRadius: 12,
+    borderRadius: spacing.lg,
     borderWidth: 1,
   },
   image: {
-    width: 64,
-    height: 64,
-    borderRadius: 8,
+    width: spacing.xxxxl,
+    height: spacing.xxxxl,
+    borderRadius: spacing.lg,
     marginRight: spacing.md,
     alignItems: "center",
     justifyContent: "center",

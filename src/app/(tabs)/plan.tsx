@@ -15,30 +15,61 @@ import { useTrips } from "@/hooks/useTrips";
 import type { Trip } from "@/types/trip";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 function TripCardItem({ trip }: { trip: Trip }) {
   const {
-    data: tripDestinations = [],
+    data: tripDestinationsData,
     isLoading: tripsLoading,
     isError: tripsError,
+    isPending: tripsPending,
+    fetchStatus: tripsFetchStatus,
   } = useTripDestinations(trip.id);
 
   const {
-    data: destinations = [],
+    data: destinationsData,
     isLoading: destinationsLoading,
     isError: destinationsError,
+    isPending: destinationsPending,
+    fetchStatus: destinationsFetchStatus,
   } = useDestinations();
+
+  const tripDestinations = tripDestinationsData ?? [];
+  const destinations = destinationsData ?? [];
+
+  // Offline with nothing cached: the query is paused, not failed.
+  const isOfflineNoData =
+    (tripsPending && tripsFetchStatus === "paused") ||
+    (destinationsPending && destinationsFetchStatus === "paused");
+
+  // A failed refresh should not hide data we already have cached.
+  const hasLoadError =
+    (tripsError && !tripDestinationsData) ||
+    (destinationsError && !destinationsData) ||
+    isOfflineNoData;
 
   if (tripsLoading || destinationsLoading) {
     return <LoadingSkeleton />;
   }
 
-  if (tripsError || destinationsError) {
+  if (hasLoadError) {
     return (
       <ErrorMessage
-        title="Unable to load destinations"
-        message="Something went wrong."
+        title={
+          isOfflineNoData ? "You're offline" : "Unable to load destinations"
+        }
+        message={
+          isOfflineNoData
+            ? "Connect to the internet to see this trip's destinations."
+            : "Something went wrong."
+        }
       />
     );
   }
@@ -50,6 +81,9 @@ function TripCardItem({ trip }: { trip: Trip }) {
 
     return destination?.name ?? "Unknown destination";
   });
+  const firstDestination = destinations.find(
+    (destination) => destination.id === tripDestinations[0]?.destination_id,
+  );
 
   return (
     <TripCard
@@ -57,6 +91,7 @@ function TripCardItem({ trip }: { trip: Trip }) {
       startDate={trip.start_date}
       endDate={trip.end_date}
       destinationNames={destinationNames}
+      imageUrl={firstDestination?.image_url}
       onPress={() =>
         router.push({
           pathname: "/trip/[id]",
@@ -67,13 +102,48 @@ function TripCardItem({ trip }: { trip: Trip }) {
   );
 }
 
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  return (
+    <View style={styles.container}>
+      <ErrorMessage
+        title="Unable to load trips"
+        message={error.message || "Something went wrong. Please try again."}
+        onRetry={retry}
+      />
+    </View>
+  );
+}
+
 export default function PlanScreen() {
   const { colorMode } = useColorMode();
   const theme = colors[colorMode];
 
   const { user, isSignedIn, loading: authLoading } = useAuth();
 
-  const { data: trips = [], isLoading, isError, refetch } = useTrips(user?.id);
+  const {
+    data: tripsData,
+    isLoading,
+    isError,
+    isPending,
+    fetchStatus,
+    refetch,
+  } = useTrips(user?.id);
+
+  const trips = tripsData ?? [];
+
+  // Offline with nothing cached: the query is paused, not failed, so
+  // isError stays false and isLoading is false. (A query that is switched
+  // off while signed out has fetchStatus "idle", so it is not caught here.)
+  const isOfflineNoData = isPending && fetchStatus === "paused";
+
+  // A failed refresh should not hide trips we already have cached.
+  const hasLoadError = (isError && !tripsData) || isOfflineNoData;
 
   // Shared pull-to-refresh hook
   const { refreshProps } = usePullToRefresh({
@@ -102,32 +172,33 @@ export default function PlanScreen() {
       />
 
       {!isSignedIn && (
-        <View style={styles.guestContainer}>
-          <View>
-            <EmptyState
-              title="Sign in to plan trips"
-              message="Create trips for the places you want to visit. You need an account to save them."
-              buttonText="Go to Sign in"
-              onButtonPress={() => router.push("/(tabs)/profile")}
-              icon={
-                <View
-                  style={[
-                    styles.emptyStateIcon,
-                    {
-                      backgroundColor: theme.elementBackground,
-                      borderColor: theme.inputBorder,
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="lock-closed-outline"
-                    size={40}
-                    color={theme.highlightColor}
-                  />
-                </View>
-              }
-            />
-          </View>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={styles.guestContainer}
+        >
+          <EmptyState
+            title="Sign in to plan trips"
+            message="Create trips for the places you want to visit. You need an account to save them."
+            buttonText="Go to Sign in"
+            onButtonPress={() => router.push("/(tabs)/profile")}
+            icon={
+              <View
+                style={[
+                  styles.emptyStateIcon,
+                  {
+                    backgroundColor: theme.elementBackground,
+                    borderColor: theme.inputBorder,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={40}
+                  color={theme.highlightColor}
+                />
+              </View>
+            }
+          />
 
           <Pressable
             onPress={() => router.navigate("/")}
@@ -141,7 +212,7 @@ export default function PlanScreen() {
               Keep exploring
             </Text>
           </Pressable>
-        </View>
+        </ScrollView>
       )}
 
       {isSignedIn && isLoading && (
@@ -152,15 +223,19 @@ export default function PlanScreen() {
         </View>
       )}
 
-      {isSignedIn && !isLoading && isError && (
+      {isSignedIn && !isLoading && hasLoadError && (
         <ErrorMessage
-          title="Unable to load trips"
-          message="Something went wrong. Please try again."
+          title={isOfflineNoData ? "You're offline" : "Unable to load trips"}
+          message={
+            isOfflineNoData
+              ? "Connect to the internet to see your trips."
+              : "Something went wrong. Please try again."
+          }
           onRetry={() => refetch()}
         />
       )}
 
-      {isSignedIn && !isLoading && !isError && trips.length === 0 && (
+      {isSignedIn && !isLoading && !hasLoadError && trips.length === 0 && (
         <EmptyState
           title="No trips yet"
           message="Create your first trip and add the places you want to visit."
@@ -186,7 +261,7 @@ export default function PlanScreen() {
         />
       )}
 
-      {isSignedIn && !isLoading && !isError && trips.length > 0 && (
+      {isSignedIn && !isLoading && !hasLoadError && trips.length > 0 && (
         <View style={styles.tripsContainer}>
           <Button
             title="+ Create trip"
@@ -216,13 +291,13 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
   },
   guestContainer: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "center",
   },
   emptyStateIcon: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: spacing.xxxxxxl,
+    height: spacing.xxxxxxl,
+    borderRadius: spacing.xl,
     borderWidth: 1,
     borderStyle: "dashed",
     alignItems: "center",
@@ -230,7 +305,7 @@ const styles = StyleSheet.create({
   },
   exploreLink: {
     alignItems: "center",
-    minHeight: 48,
+    minHeight: spacing.xxxl,
     justifyContent: "center",
   },
   exploreLinkText: {

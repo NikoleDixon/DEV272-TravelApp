@@ -1,52 +1,94 @@
 // Plan Page: This is the page that will provide the details of a plan the user already has.
+import BackBar from "@/components/BackBar";
+import { Button } from "@/components/Button";
+import EmptyState from "@/components/EmptyState";
+import ErrorMessage from "@/components/ErrorMessage";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
+import TripDestinationCard from "@/components/TripDestinationCard";
+import { useAuth } from "@/context/AuthContext";
 import { useColorMode } from "@/context/ColorMode";
-import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
+import { useDeleteTrip } from "@/hooks/useDeleteTrip";
+import { useDestinations } from "@/hooks/useDestinations";
+import { usePullToRefresh } from "@/hooks/usePullToRefresh";
+import { useTrip } from "@/hooks/useTrip";
+import { useTripDestinations } from "@/hooks/useTripDestinations";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, Stack, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import {
+  Alert,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
-  Image,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import TripDestinationCard from "@/components/TripDestinationCard";
-import { useTrip } from "@/hooks/useTrip";
-import { useTripDestinations } from "@/hooks/useTripDestinations";
-import { useDestinations } from "@/hooks/useDestinations";
-import { Button } from "@/components/Button";
-import LoadingSkeleton from "@/components/LoadingSkeleton";
-import ErrorMessage from "@/components/ErrorMessage";
-import EmptyState from "@/components/EmptyState";
+
+// Expo Router renders this when the screen throws while rendering.
+// It has its own back bar and theme so the user is never stuck.
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  const { colorMode } = useColorMode();
+  const theme = colors[colorMode];
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.background, paddingTop: insets.top },
+      ]}
+    >
+      <BackBar title="Trip" />
+      <ErrorMessage
+        title="Unable to load trip"
+        message={error.message || "Something went wrong. Please try again."}
+        onRetry={retry}
+      />
+    </View>
+  );
+}
 
 export default function PlanPage() {
   const { colorMode } = useColorMode();
   const theme = colors[colorMode];
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { user } = useAuth();
+  const deleteTrip = useDeleteTrip();
   const {
     data: trip,
     isLoading: tripsLoading,
     isError: tripError,
+    refetch: refetchTrip,
   } = useTrip(id);
   const {
     data: tripDestinations = [],
     isLoading: tripDestinationsLoading,
     isError: tripDestinationsError,
+    refetch: refetchTripDestinations,
   } = useTripDestinations(id);
   const {
     data: destinations = [],
     isLoading: destinationsLoading,
     isError: destinationsError,
+    refetch: refetchDestinations,
   } = useDestinations();
   const isLoading =
     tripsLoading || tripDestinationsLoading || destinationsLoading;
 
-  // Shared pull-to-refresh hook
-  const { refreshProps } = usePullToRefresh();
+  // Shared pull-to-refresh hook. It needs the query keys, otherwise
+  // pulling down refreshes nothing.
+  const { refreshProps } = usePullToRefresh({
+    queryKeys: [["trip", id], ["trip-destinations", id], ["destinations"]],
+  });
 
   const isError = tripError || tripDestinationsError || destinationsError;
   const tripDays =
@@ -59,16 +101,53 @@ export default function PlanPage() {
   const firstDestination = destinations.find(
     (destination) => destination.id === tripDestinations[0]?.destination_id,
   );
+  const handleRetry = () => {
+    refetchTrip();
+    refetchTripDestinations();
+    refetchDestinations();
+  };
+  const handleDeleteTrip = () => {
+    if (!user || !trip || deleteTrip.isPending) return;
+
+    Alert.alert(
+      "Delete Trip?",
+      "Are you sure you want to delete this trip? This action cannot be undone.",
+      [
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await deleteTrip.mutateAsync({
+                id: trip.id,
+                userId: user.id,
+              });
+
+              router.dismissTo("/(tabs)/plan");
+            } catch {
+              Alert.alert("Unable to delete trip", "Please try again.");
+            }
+          },
+        },
+      ],
+    );
+  };
   return (
-    <>
-      <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView
-        style={[styles.container, { backgroundColor: theme.background }]}
-        contentContainerStyle={{
-          paddingTop: insets.top,
-        }}
-        {...refreshProps}
-      >
+    // The outer View holds the top padding, so the ScrollView (and its
+    // spinner) starts below the status bar and notch.
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.background, paddingTop: insets.top },
+      ]}
+    >
+      <ScrollView style={styles.container} {...refreshProps}>
+        {/* Cover area with a floating back button. It is outside the
+            loading/error/not-found branches below, so every state has a way back. */}
         <View
           style={[
             styles.topBar,
@@ -79,6 +158,7 @@ export default function PlanPage() {
             <Image
               source={{ uri: firstDestination.image_url }}
               style={styles.coverImage}
+              resizeMode="cover"
               accessible={false}
             />
           )}
@@ -104,16 +184,22 @@ export default function PlanPage() {
           <ErrorMessage
             title="Unable to load trip"
             message="Something went wrong."
+            onRetry={handleRetry}
           />
         ) : !trip ? (
           <EmptyState
             title="Trip not found"
             message="This trip is not available."
+            buttonText="Go Back"
+            onButtonPress={() => router.back()}
           />
         ) : (
           <View style={styles.content}>
-            <Text style={[styles.title, { color: theme.mainText }]}>
-              {trip?.title}
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { color: theme.mainText }]}
+            >
+              {trip.title}
             </Text>
             <Button
               title="Edit Trip"
@@ -147,7 +233,7 @@ export default function PlanPage() {
                 </Text>
 
                 <Text style={[styles.dateText, { color: theme.mainText }]}>
-                  {trip?.start_date} – {trip?.end_date}
+                  {trip.start_date} – {trip.end_date}
                 </Text>
 
                 <Text
@@ -206,13 +292,41 @@ export default function PlanPage() {
               ]}
             >
               <Text style={[styles.notesText, { color: theme.mainText }]}>
-                {trip?.notes || "No notes added yet."}
+                {trip.notes || "No notes added yet."}
               </Text>
             </View>
+            <Pressable
+              onPress={handleDeleteTrip}
+              disabled={deleteTrip.isPending}
+              style={[
+                styles.deleteButton,
+                {
+                  borderColor: theme.errorTextColor,
+                  opacity: deleteTrip.isPending ? 0.5 : 1,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Delete Trip"
+              accessibilityState={{ disabled: deleteTrip.isPending }}
+            >
+              <Ionicons
+                name="trash-outline"
+                size={20}
+                color={theme.errorTextColor}
+              />
+              <Text
+                style={[
+                  styles.deleteButtonText,
+                  { color: theme.errorTextColor },
+                ]}
+              >
+                {deleteTrip.isPending ? "Deleting trip..." : "Delete Trip"}
+              </Text>
+            </Pressable>
           </View>
         )}
       </ScrollView>
-    </>
+    </View>
   );
 }
 
@@ -222,17 +336,17 @@ const styles = StyleSheet.create({
   },
   topBar: {
     height: 220,
-    paddingHorizontal: 16,
-    paddingTop: 16,
     alignItems: "flex-start",
   },
   backButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: spacing.xxxl,
+    height: spacing.xxxl,
+    borderRadius: spacing.xxl,
     borderWidth: 1,
     justifyContent: "center",
     alignItems: "center",
+    marginTop: spacing.lg,
+    marginLeft: spacing.lg,
   },
   content: {
     padding: spacing.xl,
@@ -248,7 +362,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
     marginTop: spacing.lg,
-    borderRadius: 12,
+    borderRadius: spacing.lg,
     borderWidth: 1,
   },
   dateInfo: {
@@ -275,13 +389,13 @@ const styles = StyleSheet.create({
   },
   notesCard: {
     padding: spacing.lg,
-    borderRadius: 12,
+    borderRadius: spacing.lg,
     borderWidth: 1,
   },
   notesText: {
     fontFamily: fontFamily.roovia,
     fontSize: fontSize.body,
-    lineHeight: 24,
+    lineHeight: spacing.xl,
   },
   coverImage: {
     position: "absolute",
@@ -289,5 +403,21 @@ const styles = StyleSheet.create({
     left: 0,
     width: "100%",
     height: "100%",
+  },
+  deleteButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    marginTop: spacing.xl,
+    padding: spacing.md,
+    minHeight: spacing.xxxl,
+    borderRadius: spacing.lg,
+    borderWidth: 1,
+  },
+  deleteButtonText: {
+    fontFamily: fontFamily.roovia,
+    fontSize: fontSize.body,
+    fontWeight: "600",
   },
 });

@@ -1,25 +1,34 @@
 //Edit a trip that was already saved.
+import BackBar from "@/components/BackBar";
 import { Button } from "@/components/Button";
 import DatePicker from "@/components/DatePicker";
+import ErrorMessage from "@/components/ErrorMessage";
 import FormErrorSummary from "@/components/FormErrorSummary";
 import FormField from "@/components/FormField";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
 import ScreenHeader from "@/components/ScreenHeader";
+import { useAuth } from "@/context/AuthContext";
 import { useColorMode } from "@/context/ColorMode";
 import { colors, fontFamily, fontSize, spacing } from "@/design/themes";
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAddDestinationToTrip } from "@/hooks/useAddDestinationToTrip";
 import { useDestinations } from "@/hooks/useDestinations";
-import LoadingSkeleton from "@/components/LoadingSkeleton";
-import ErrorMessage from "@/components/ErrorMessage";
-import { useTripDestinations } from "@/hooks/useTripDestinations";
-import { useAuth } from "@/context/AuthContext";
-import { useUpdateTrip } from "@/hooks/useUpdateTrip";
 import { useRemoveDestinationFromTrip } from "@/hooks/useRemoveDestinationFromTrip";
 import { useTrip } from "@/hooks/useTrip";
-import { useAddDestinationToTrip } from "@/hooks/useAddDestinationToTrip";
+import { useTripDestinations } from "@/hooks/useTripDestinations";
+import { useUpdateTrip } from "@/hooks/useUpdateTrip";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type FieldErrors = {
   title?: string;
@@ -28,6 +37,36 @@ type FieldErrors = {
   destinations?: string;
   notes?: string;
 };
+
+// Expo Router renders this when the screen throws while rendering.
+// It has its own back bar and theme so the user is never stuck.
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  const { colorMode } = useColorMode();
+  const theme = colors[colorMode];
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: theme.background, paddingTop: insets.top },
+      ]}
+    >
+      <BackBar />
+      <ErrorMessage
+        title="Unable to load trip"
+        message={error.message || "Something went wrong. Please try again."}
+        onRetry={retry}
+      />
+    </View>
+  );
+}
 
 export default function EditTripPage() {
   const { id, message } = useLocalSearchParams<{
@@ -65,6 +104,7 @@ export default function EditTripPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const [serverError, setServerError] = useState("");
+  const today = new Date().toLocaleDateString("en-CA");
   const {
     data: destinations = [],
     isLoading,
@@ -72,12 +112,30 @@ export default function EditTripPage() {
     refetch,
   } = useDestinations();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [selectedDestination, setSelectedDestination] = useState("");
-  const destinationName = destinations.find(
-    (destination) => destination.id === selectedDestination,
-  )?.name;
+  const [searchText, setSearchText] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchText);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchText]);
+
+  const clearSearch = () => {
+    setSearchText("");
+    setDebouncedSearch("");
+  };
+
+  const search = debouncedSearch.trim().toLowerCase();
+
   const availableDestinations = destinations.filter(
-    (destination) => !selectedDestinations.includes(destination.id),
+    (destination) =>
+      !selectedDestinations.includes(destination.id) &&
+      (destination.name.toLowerCase().includes(search) ||
+        destination.country.toLowerCase().includes(search) ||
+        destination.region.toLowerCase().includes(search)),
   );
   if (tripDestinations && !destinationsLoaded) {
     setSelectedDestinations(
@@ -94,14 +152,12 @@ export default function EditTripPage() {
     setTripLoaded(true);
   }
 
-  const handleAddDestination = () => {
-    if (selectedDestination === "") return;
+  const handleAddDestination = (id: string) => {
+    if (selectedDestinations.includes(id)) return;
 
-    if (selectedDestinations.includes(selectedDestination)) return;
-
-    setSelectedDestinations([...selectedDestinations, selectedDestination]);
-
-    setSelectedDestination("");
+    setSelectedDestinations([...selectedDestinations, id]);
+    setIsDropdownOpen(false);
+    clearSearch();
   };
   const handleRemoveDestination = (id: string) => {
     setSelectedDestinations(
@@ -116,6 +172,8 @@ export default function EditTripPage() {
     }
     if (startDate === "") {
       errors.startDate = "Enter a start date.";
+    } else if (startDate < today) {
+      errors.startDate = "Start date cannot be in the past.";
     }
     if (endDate === "") {
       errors.endDate = "Enter a end date.";
@@ -130,7 +188,7 @@ export default function EditTripPage() {
     }
     return errors;
   };
-  const handleEditTrip = async () => {
+  const handleEditTrip = async (confirmed = false) => {
     if (
       isSaving ||
       !tripLoaded ||
@@ -147,6 +205,25 @@ export default function EditTripPage() {
     if (Object.keys(errors).length > 0) return;
 
     if (!user || !id || !tripDestinations || isTripDestinationsError) return;
+    const tripDays = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
+
+    if (tripDays > 62 && !confirmed) {
+      Alert.alert(
+        "Long trip",
+        `Your trip is ${tripDays} days long. Are you sure you want to save it?`,
+        [
+          {
+            text: "Go back",
+            style: "cancel",
+          },
+          {
+            text: "Save",
+            onPress: () => handleEditTrip(true),
+          },
+        ],
+      );
+      return;
+    }
     const destinationsToRemove = tripDestinations.filter(
       (destination) =>
         !selectedDestinations.includes(destination.destination_id),
@@ -180,7 +257,7 @@ export default function EditTripPage() {
           tripId: id,
         });
       }
-      router.replace({
+      router.dismissTo({
         pathname: "/trip/[id]",
         params: { id: id },
       });
@@ -199,19 +276,13 @@ export default function EditTripPage() {
         { backgroundColor: theme.background, paddingTop: insets.top },
       ]}
     >
-      <Stack.Screen options={{ headerShown: false }} />
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-          style={styles.backButton}
-        >
-          <Ionicons name="chevron-back" size={26} color={theme.mainText} />
-        </Pressable>
-      </View>
-      <ScrollView contentContainerStyle={styles.formContainer}>
+      {/* No title here: ScreenHeader below already shows "Edit Trip". */}
+      <BackBar />
+      <ScrollView
+        contentContainerStyle={styles.formContainer}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <ScreenHeader title="Edit Trip" subtitle="Required fields *" />
         {message && (
           <FormErrorSummary title="Trip partially saved" message={message} />
@@ -272,44 +343,28 @@ export default function EditTripPage() {
                 value={startDate}
                 onChange={setStartDate}
                 error={fieldErrors.startDate}
+                minDate={today}
               />
               <DatePicker
                 label="End Date *"
                 value={endDate}
                 onChange={setEndDate}
                 error={fieldErrors.endDate}
+                minDate={today}
               />
-              <View style={{ marginBottom: spacing.lg }}>
-                <Text
-                  style={{
-                    color: theme.mainText,
-                    fontSize: fontSize.label,
-                    fontWeight: "600",
-                    fontFamily: fontFamily.roovia,
-                    marginBottom: spacing.xs,
-                  }}
-                >
+              <View style={styles.section}>
+                <Text style={[styles.label, { color: theme.mainText }]}>
                   Destinations *
                 </Text>
 
                 <Text
-                  style={{
-                    color: theme.secondaryText,
-                    fontSize: fontSize.caption,
-                    marginTop: spacing.xs,
-                    fontFamily: fontFamily.roovia,
-                  }}
+                  style={[styles.helperText, { color: theme.secondaryText }]}
                 >
                   Add the places you are planning to visit.
                 </Text>
                 {selectedDestinations.length === 0 ? (
                   <Text
-                    style={{
-                      color: theme.secondaryText,
-                      fontFamily: fontFamily.roovia,
-                      fontSize: fontSize.caption,
-                      marginTop: spacing.md,
-                    }}
+                    style={[styles.emptyText, { color: theme.secondaryText }]}
                   >
                     No destinations added yet.
                   </Text>
@@ -317,24 +372,16 @@ export default function EditTripPage() {
                   selectedDestinations.map((id, index) => (
                     <View
                       key={id}
-                      style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        backgroundColor: theme.elementBackground,
-                        borderColor: theme.inputBorder,
-                        borderWidth: 1,
-                        borderRadius: 12,
-                        padding: spacing.md,
-                        marginTop: spacing.sm,
-                      }}
+                      style={[
+                        styles.selectedRow,
+                        {
+                          backgroundColor: theme.elementBackground,
+                          borderColor: theme.inputBorder,
+                        },
+                      ]}
                     >
                       <Text
-                        style={{
-                          color: theme.mainText,
-                          fontSize: fontSize.label,
-                          flex: 1,
-                        }}
+                        style={[styles.selectedName, { color: theme.mainText }]}
                       >
                         {index + 1}.{" "}
                         {
@@ -352,7 +399,7 @@ export default function EditTripPage() {
                             (destination) => destination.id === id,
                           )?.name
                         }`}
-                        style={{ minHeight: 48, justifyContent: "center" }}
+                        style={styles.removeButton}
                       >
                         <Text style={{ color: theme.errorTextColor }}>
                           Remove
@@ -361,41 +408,30 @@ export default function EditTripPage() {
                     </View>
                   ))
                 )}
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: spacing.sm,
-                    marginTop: spacing.md,
-                  }}
-                >
+                <View style={styles.dropdownRow}>
                   <Pressable
                     onPress={() => setIsDropdownOpen(!isDropdownOpen)}
                     accessibilityRole="button"
                     accessibilityLabel="Choose a destination"
                     accessibilityState={{ expanded: isDropdownOpen }}
-                    style={{
-                      backgroundColor: theme.elementBackground,
-                      borderColor: fieldErrors.destinations?.length
-                        ? theme.errorTextColor
-                        : theme.inputBorder,
-                      borderWidth: fieldErrors.destinations ? 2 : 1,
-                      borderRadius: 12,
-                      padding: spacing.md,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      flex: 1,
-                    }}
+                    style={[
+                      styles.dropdownButton,
+                      {
+                        backgroundColor: theme.elementBackground,
+                        borderColor: fieldErrors.destinations?.length
+                          ? theme.errorTextColor
+                          : theme.inputBorder,
+                        borderWidth: fieldErrors.destinations ? 2 : 1,
+                      },
+                    ]}
                   >
                     <Text
-                      style={{
-                        color: theme.secondaryText,
-                        fontFamily: fontFamily.roovia,
-                        fontSize: fontSize.label,
-                      }}
+                      style={[
+                        styles.dropdownText,
+                        { color: theme.secondaryText },
+                      ]}
                     >
-                      {destinationName || "Choose a destination"}
+                      Choose a destination
                     </Text>
 
                     <Ionicons
@@ -404,11 +440,36 @@ export default function EditTripPage() {
                       color={theme.mainText}
                     />
                   </Pressable>
-
-                  <Button title="+Add" onPress={handleAddDestination} />
                 </View>
                 {isDropdownOpen && (
                   <View>
+                    <View style={styles.searchRow}>
+                      <TextInput
+                        autoFocus={true}
+                        value={searchText}
+                        onChangeText={setSearchText}
+                        placeholder="Search destinations..."
+                        placeholderTextColor={theme.secondaryText}
+                        accessibilityLabel="Search destinations"
+                        style={[
+                          styles.searchInput,
+                          {
+                            backgroundColor: theme.elementBackground,
+                            color: theme.mainText,
+                            borderColor: theme.inputBorder,
+                          },
+                        ]}
+                      />
+
+                      <Pressable
+                        onPress={clearSearch}
+                        accessibilityRole="button"
+                        accessibilityLabel="Clear search"
+                        style={styles.clearButton}
+                      >
+                        <Text style={{ color: theme.mainText }}>Clear</Text>
+                      </Pressable>
+                    </View>
                     {isLoading ? (
                       <LoadingSkeleton />
                     ) : isError ? (
@@ -419,27 +480,25 @@ export default function EditTripPage() {
                       />
                     ) : availableDestinations.length === 0 ? (
                       <Text
-                        style={{
-                          color: theme.secondaryText,
-                          padding: spacing.md,
-                          fontSize: fontSize.caption,
-                        }}
+                        style={[
+                          styles.noResultsText,
+                          { color: theme.secondaryText },
+                        ]}
                       >
-                        No destinations available.
+                        {search
+                          ? "No matching destinations found."
+                          : "No destinations available."}
                       </Text>
                     ) : (
                       availableDestinations.map((destination) => (
                         <Pressable
                           key={destination.id}
-                          onPress={() => {
-                            setSelectedDestination(destination.id);
-                            setIsDropdownOpen(false);
-                          }}
+                          onPress={() => handleAddDestination(destination.id)}
                           accessibilityRole="button"
-                          style={{
-                            padding: spacing.md,
-                            backgroundColor: theme.elementBackground,
-                          }}
+                          style={[
+                            styles.option,
+                            { backgroundColor: theme.elementBackground },
+                          ]}
                         >
                           <Text style={{ color: theme.mainText }}>
                             {destination.name}, {destination.country}
@@ -451,12 +510,7 @@ export default function EditTripPage() {
                 )}
                 {fieldErrors.destinations && (
                   <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: spacing.sm,
-                      marginTop: spacing.sm,
-                    }}
+                    style={styles.errorRow}
                     accessibilityLiveRegion="polite"
                   >
                     <Ionicons
@@ -465,11 +519,10 @@ export default function EditTripPage() {
                       color={theme.errorTextColor}
                     />
                     <Text
-                      style={{
-                        flex: 1,
-                        color: theme.errorTextColor,
-                        fontSize: fontSize.caption,
-                      }}
+                      style={[
+                        styles.errorText,
+                        { color: theme.errorTextColor },
+                      ]}
                     >
                       {fieldErrors.destinations}
                     </Text>
@@ -488,19 +541,14 @@ export default function EditTripPage() {
                 error={fieldErrors.notes}
               />
               <Text
-                style={{
-                  color: theme.secondaryText,
-                  fontFamily: fontFamily.roovia,
-                  fontSize: fontSize.caption,
-                  textAlign: "right",
-                }}
+                style={[styles.characterCount, { color: theme.secondaryText }]}
               >
                 {notes.length}/500
               </Text>
-              <View style={{ marginTop: spacing.lg }}>
+              <View style={styles.buttonContainer}>
                 <Button
                   title={isSaving ? "Saving changes..." : "Save changes"}
-                  onPress={handleEditTrip}
+                  onPress={() => handleEditTrip()}
                   disabled={
                     isSaving ||
                     isLoadingTrip ||
@@ -525,21 +573,107 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  backButton: {
-    padding: 4,
-    justifyContent: "center",
-    alignItems: "center",
-  },
   formContainer: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xl,
+  },
+  section: {
+    marginBottom: spacing.lg,
+  },
+  label: {
+    fontSize: fontSize.label,
+    fontWeight: "600",
+    fontFamily: fontFamily.roovia,
+    marginBottom: spacing.xs,
+  },
+  helperText: {
+    fontSize: fontSize.caption,
+    marginTop: spacing.xs,
+    fontFamily: fontFamily.roovia,
+  },
+  emptyText: {
+    fontFamily: fontFamily.roovia,
+    fontSize: fontSize.caption,
+    marginTop: spacing.md,
+  },
+  selectedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 1,
+    borderRadius: spacing.lg,
+    padding: spacing.md,
+    marginTop: spacing.sm,
+  },
+  selectedName: {
+    fontSize: fontSize.label,
+    flex: 1,
+  },
+  removeButton: {
+    minHeight: spacing.xxxl,
+    justifyContent: "center",
+  },
+  dropdownRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  dropdownButton: {
+    borderRadius: spacing.lg,
+    padding: spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flex: 1,
+  },
+  dropdownText: {
+    fontFamily: fontFamily.roovia,
+    fontSize: fontSize.label,
+  },
+  searchRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  searchInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: spacing.lg,
+    padding: spacing.md,
+    fontFamily: fontFamily.roovia,
+    fontSize: fontSize.label,
+  },
+  clearButton: {
+    padding: spacing.sm,
+    minHeight: spacing.xxxl,
+    justifyContent: "center",
+  },
+  noResultsText: {
+    padding: spacing.md,
+    fontSize: fontSize.caption,
+  },
+  option: {
+    padding: spacing.md,
+  },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: fontSize.caption,
+  },
+  characterCount: {
+    fontFamily: fontFamily.roovia,
+    fontSize: fontSize.caption,
+    textAlign: "right",
+  },
+  buttonContainer: {
+    marginTop: spacing.lg,
   },
 });

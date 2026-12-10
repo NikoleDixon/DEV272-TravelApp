@@ -1,10 +1,13 @@
 // Shared pull-to-refresh for every screen.
-
 import { useColorMode } from "@/context/ColorMode";
 import { colors } from "@/design/themes";
-import { useQueryClient, type QueryKey } from "@tanstack/react-query";
+import {
+  onlineManager,
+  useQueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { useState } from "react";
-import { RefreshControl } from "react-native";
+import { Alert, RefreshControl } from "react-native";
 
 type Options = {
   queryKeys?: QueryKey[];
@@ -19,6 +22,12 @@ export function usePullToRefresh({ queryKeys = [], onRefresh }: Options = {}) {
 
   const handleRefresh = async () => {
     if (refreshing) return; // ignore a second pull while one is running
+
+    // Offline, a refetch just waits for the connection to come back, which
+    // could leave the spinner stuck. The offline banner already explains
+    // what is going on, so skip the refresh.
+    if (!onlineManager.isOnline()) return;
+
     setRefreshing(true);
     try {
       await Promise.all([
@@ -28,8 +37,8 @@ export function usePullToRefresh({ queryKeys = [], onRefresh }: Options = {}) {
         ),
         onRefresh?.(),
       ]);
-    } catch (error) {
-      console.log("Pull to refresh error:", error);
+    } catch {
+      Alert.alert("Could not refresh", "Please try again.");
     } finally {
       setRefreshing(false);
     }

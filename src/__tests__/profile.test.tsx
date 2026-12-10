@@ -30,19 +30,31 @@ beforeEach(() => {
     authError: "Network error",
     retrySession: mockRetrySession,
     signOut: jest.fn(),
+    refreshUser: jest.fn(),
   });
 });
 
-test("retries loading the profile when Try Again is pressed", async () => {
+test("shows the signed-in user's profile", async () => {
+  (useAuth as jest.Mock).mockReturnValue({
+    user: { email: "student@example.com" },
+    isSignedIn: true,
+    loading: false,
+    authError: null,
+    retrySession: mockRetrySession,
+    signOut: jest.fn(),
+    refreshUser: jest.fn(),
+  });
+
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
         retry: false,
+        gcTime: Infinity,
       },
     },
   });
 
-  const { getByText } = await render(
+  const { findByText, unmount } = await render(
     <QueryClientProvider client={queryClient}>
       <ColorModeProvider>
         <ProfileScreen />
@@ -50,9 +62,42 @@ test("retries loading the profile when Try Again is pressed", async () => {
     </QueryClientProvider>,
   );
 
-  expect(getByText("Unable to load your profile")).toBeOnTheScreen();
+  try {
+    expect(await findByText("Account")).toBeOnTheScreen();
+    expect(await findByText("student@example.com")).toBeOnTheScreen();
+    expect(await findByText("Sign out")).toBeOnTheScreen();
+  } finally {
+    unmount();
+    queryClient.clear();
+  }
+});
 
-  await fireEvent.press(getByText("Try Again"));
+test("retries loading the profile when Try Again is pressed", async () => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        gcTime: Infinity,
+      },
+    },
+  });
 
-  expect(mockRetrySession).toHaveBeenCalledTimes(1);
+  const { findByText, unmount } = await render(
+    <QueryClientProvider client={queryClient}>
+      <ColorModeProvider>
+        <ProfileScreen />
+      </ColorModeProvider>
+    </QueryClientProvider>,
+  );
+
+  try {
+    expect(await findByText("Unable to load your profile")).toBeOnTheScreen();
+
+    await fireEvent.press(await findByText("Try Again"));
+
+    expect(mockRetrySession).toHaveBeenCalledTimes(1);
+  } finally {
+    unmount();
+    queryClient.clear();
+  }
 });

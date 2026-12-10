@@ -76,4 +76,38 @@ describe("Sign-in validation", () => {
 
     expect(mockSignIn).not.toHaveBeenCalled();
   });
+  // NEW TEST 1: Empty email
+  test("shows an error when the email is empty", async () => {
+    const { getByLabelText, getByText, getAllByText } = await renderSignIn();
+
+    await fireEvent.changeText(getByLabelText("Password"), "password123");
+    await fireEvent.press(getAllByText("Sign in")[1]);
+
+    expect(getByText("Enter your email address.")).toBeOnTheScreen();
+    expect(mockSignIn).not.toHaveBeenCalled();
+  });
+
+  // NEW TEST 2: Empty password
+  test("shows an error when the password is empty", async () => {
+    const { getByLabelText, getByText, getAllByText } = await renderSignIn();
+
+    await fireEvent.changeText(getByLabelText("Email"), "sam@example.com");
+    await fireEvent.press(getAllByText("Sign in")[1]);
+
+    expect(getByText("Enter your password.")).toBeOnTheScreen();
+    expect(mockSignIn).not.toHaveBeenCalled();
+  });
+
+  test("signs in successfully and returns to the previous screen", async () => {
+    mockSignIn.mockResolvedValue(null);
+
+    const { getByLabelText, getAllByText } = await renderSignIn();
+
+    await fireEvent.changeText(getByLabelText("Email"), "sam@example.com");
+    await fireEvent.changeText(getByLabelText("Password"), "password123");
+    await fireEvent.press(getAllByText("Sign in")[1]);
+
+    expect(mockSignIn).toHaveBeenCalledWith("sam@example.com", "password123");
+    expect(jest.requireMock("expo-router").router.back).toHaveBeenCalled();
+  });
 });

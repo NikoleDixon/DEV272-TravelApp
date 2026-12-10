@@ -113,8 +113,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const refreshUser = async (): Promise<void> => {
-    const { error } = await supabase.auth.refreshSession();
-    if (error) console.log("Refresh session error:", error.message);
+    await supabase.auth.refreshSession();
   };
 
   return (
