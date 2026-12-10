@@ -133,30 +133,6 @@ function RootStack() {
   );
 }
 
-export function ErrorBoundary({
-  error,
-  retry,
-}: {
-  error: Error;
-  retry: () => void;
-}) {
-  return (
-    <View style={styles.errorContainer}>
-      <Text style={styles.errorTitle}>Something went wrong</Text>
-      <Text style={styles.errorMessage}>
-        {error.message || "An unexpected error occurred. Please try again."}
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={retry}
-        style={styles.retryButton}
-      >
-        <Text style={styles.retryButtonText}>Try Again</Text>
-      </Pressable>
-    </View>
-  );
-}
-
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     Manrope: Manrope_400Regular,
